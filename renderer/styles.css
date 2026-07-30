@@ -105,7 +105,7 @@ body.state-nap .body-fill { fill: #e6b877; }
 }
 body.panel-open #panel { display: block; }
 #panel::-webkit-scrollbar { width: 8px; }
-#panel::-webkit-scrollbar-track { background: transparent; }
+#panel::-webkit-scrollbar-track { background: transparent; margin: 16px 0; } /* 둥근 모서리 안 침범 */
 #panel::-webkit-scrollbar-thumb {
   background: rgba(255,255,255,0.18); border-radius: 4px;
   border: 2px solid transparent; background-clip: padding-box;
