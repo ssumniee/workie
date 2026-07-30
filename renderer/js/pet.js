@@ -144,12 +144,13 @@ function behaviorTick() {
   wrap.style.left = S.petX + 'px';
   wrap.style.bottom = S.petY + 'px';
 
-  // 패널은 항상 펫 위쪽, 화면 밖으로 나가지 않게
+  // 패널은 펫 옆쪽에 (말풍선과 겹치지 않게) — 공간 없으면 반대편
   if (S.panelOpen) {
     const panel = $('#panel');
-    const left = Math.max(8, Math.min(window.innerWidth - 328, S.petX + petW() / 2 - 160));
-    panel.style.left = left + 'px';
-    panel.style.bottom = Math.min(S.petY + petH() + 22, window.innerHeight - 490) + 'px';
+    let left = S.petX + petW() + 16;                       // 기본: 오른쪽
+    if (left + 320 > window.innerWidth - 8) left = S.petX - 320 - 16; // 넘치면 왼쪽
+    panel.style.left = Math.max(8, left) + 'px';
+    panel.style.bottom = Math.max(8, Math.min(S.petY, window.innerHeight - 490)) + 'px';
   }
 
   const t = busyTier();
