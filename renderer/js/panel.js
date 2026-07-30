@@ -233,5 +233,10 @@ $('#add-root').addEventListener('click', async () => {
 });
 $('#notify').addEventListener('change', async e => { S.cfg = await api.setConfig({ notify: e.target.checked }); });
 $('#quit').addEventListener('click', () => api.quit());
+$('#toast-test').addEventListener('click', () => {
+  showToast('🔔 ssumniee-work-pet 답변 도착 · 1분 32초 작업');
+  S.alertUntil = Date.now() + 5 * 1000; // 펫 반응도 함께 미리보기
+  behaviorTick();
+});
 $('#pets-refresh').addEventListener('click', refreshPets);
 $('#pets-dir').addEventListener('click', () => api.openPetsDir());
