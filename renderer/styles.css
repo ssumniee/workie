@@ -104,7 +104,10 @@ body.state-nap .body-fill { fill: #e6b877; }
   display: none;
   background: color-mix(in srgb, var(--accent) 7%, rgba(28,28,32,0.95));
   border: 1px solid rgba(255,255,255,0.12);
-  border-radius: 16px; color: #eee; padding: 14px; overflow-y: auto;
+  border-radius: 16px; color: #eee; overflow-y: auto;
+  /* 스크롤바(8px)가 오른쪽 패딩 영역 안에 들어가게: 6px 패딩 + 8px 고정 거터 = 좌우 14px 대칭 */
+  padding: 14px 6px 14px 14px;
+  scrollbar-gutter: stable;
 }
 body.panel-open #panel { display: block; }
 #panel::-webkit-scrollbar { width: 8px; }
@@ -178,7 +181,12 @@ input.emoji-edit {
 }
 .picker-head .del { background: none; border: none; color: #6a6a75; cursor: pointer; font-size: 13px; }
 .picker-head .del:hover { color: #ff8a8a; }
-.picker-list { max-height: 220px; overflow-y: auto; padding-right: 2px; }
+.picker-list {
+  max-height: 220px; overflow-y: auto;
+  /* 스크롤바를 패널 패딩 쪽으로 밀어내서 항목 폭이 다른 행들과 같게 */
+  margin-right: -6px;
+  scrollbar-gutter: stable;
+}
 /* 패널 스크롤바와 동일한 스타일 */
 .picker-list::-webkit-scrollbar { width: 8px; }
 .picker-list::-webkit-scrollbar-track { background: transparent; }
