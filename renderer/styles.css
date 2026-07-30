@@ -21,8 +21,9 @@ body.flip #pet-body { transform: scaleX(-1); }
 #goal-dots { margin-top: 4px; pointer-events: none; min-height: 5px; display: flex; justify-content: center; }
 #goal-dots .bar {
   width: 52px; height: 5px; border-radius: 3px;
-  background: rgba(255,255,255,0.16);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.3); overflow: hidden;
+  /* 밝은 배경에서도 하얗게 뜨지 않게: 반투명 어두운 트랙 */
+  background: rgba(130,130,145,0.18);
+  overflow: hidden;
 }
 #goal-dots .fill {
   display: block; height: 100%; border-radius: 3px;
@@ -155,10 +156,76 @@ body.panel-open #panel { display: block; }
   background: rgba(255,255,255,0.12); color: #cfcfd8;
   font-size: 11px; font-weight: 700;
 }
-.cpu-meta { width: 42px; text-align: right; flex-shrink: 0; }
-.cpu-bar { height: 4px; border-radius: 2px; background: var(--accent); min-width: 4px; }
+/* 파비콘: 체크박스와 톤을 맞춘 라운드 사각형 배경 */
+.app-icon.favicon {
+  background: rgba(255,255,255,0.14); border-radius: 6px;
+  padding: 3px; box-sizing: border-box;
+}
+/* 사용자 지정 이모지 아이콘 */
+.app-icon.emoji { background: rgba(255,255,255,0.12); border-radius: 6px; font-size: 12px; }
+input.emoji-edit {
+  width: 24px; flex-shrink: 0; text-align: center;
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 6px; color: #eee; font-size: 12px; padding: 2px 0; outline: none;
+}
+/* 바로가기 */
+.item .del { background: none; border: none; color: #6a6a75; cursor: pointer; padding: 0 2px; font-size: 13px; flex-shrink: 0; }
+.item .del:hover { color: #ff8a8a; background: none; }
+#fav-add { margin-left: 0; }
+.picker-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 11px; color: #9a9aa5; margin: 4px 0 2px;
+}
+.picker-head .del { background: none; border: none; color: #6a6a75; cursor: pointer; font-size: 13px; }
+.picker-head .del:hover { color: #ff8a8a; }
+.picker-list { max-height: 220px; overflow-y: auto; padding-right: 2px; }
+/* 패널 스크롤바와 동일한 스타일 */
+.picker-list::-webkit-scrollbar { width: 8px; }
+.picker-list::-webkit-scrollbar-track { background: transparent; }
+.picker-list::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.18); border-radius: 4px;
+  border: 2px solid transparent; background-clip: padding-box;
+}
+.picker-list::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.32); background-clip: padding-box; }
+/* 피커에서는 제목 전체가 보이게 줄바꿈 허용 (최대 2줄) */
+.picker-list .item .label {
+  white-space: normal; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  line-height: 1.35;
+}
+/* URL 직접 등록 */
+.url-add { display: flex; gap: 6px; margin-bottom: 5px; }
+.url-add input {
+  flex: 1; min-width: 0; background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+  color: #eee; padding: 6px 8px; font-size: 12px; outline: none;
+}
+.url-add input::placeholder { color: #6a6a75; }
+.url-add button {
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 8px; color: #eee; padding: 5px 10px; font-size: 12px; cursor: pointer;
+}
+.url-add button:hover { background: rgba(255,255,255,0.18); }
+/* 바로가기 이름 편집 */
+.item input.rename {
+  flex: 1; min-width: 0; background: none; border: none;
+  border-bottom: 1px solid rgba(255,255,255,0.3);
+  color: #eee; padding: 0; font-size: 12px; outline: none;
+}
+.picker-group {
+  font-size: 10px; font-weight: 700; color: #7a7a85;
+  text-transform: uppercase; letter-spacing: 0.5px;
+  margin: 8px 0 3px; padding-left: 2px;
+}
+.picker-group:first-child { margin-top: 2px; }
 
-.goal { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+/* 목표 행 — 바로가기(.item)와 같은 pill 레이아웃 */
+.goal {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,0.06); border-radius: 10px;
+  padding: 8px 10px; margin-bottom: 5px; font-size: 12px;
+}
+.goal:hover { background: rgba(255,255,255,0.09); }
 /* 커스텀 체크박스 (모든 체크박스 공통) */
 input[type=checkbox] {
   -webkit-appearance: none; appearance: none;
@@ -171,23 +238,28 @@ input[type=checkbox] {
 input[type=checkbox]:hover { border-color: rgba(255,255,255,0.45); }
 input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
 input[type=checkbox]:checked::after {
-  content: ''; position: absolute; left: 4px; top: 1px;
+  content: ''; position: absolute; left: 50%; top: 50%;
   width: 4px; height: 8px;
   border: solid rgba(22,22,26,0.9);
   border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
+  /* 체크 도형이 아래로 치우치지 않게 -60%로 시각 중앙 보정 */
+  transform: translate(-50%, -60%) rotate(45deg);
 }
+/* 체크박스를 앱 아이콘(20px)과 같은 크기로 → 텍스트 시작 위치 정렬 */
+.goal input[type=checkbox] { width: 20px; height: 20px; border-radius: 6px; }
+.goal input[type=checkbox]:checked::after { width: 5px; height: 10px; }
 .goal input[type=text] {
-  flex: 1; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 8px; color: #eee; padding: 6px 8px; font-size: 12px; outline: none;
+  flex: 1; min-width: 0; background: none; border: none;
+  color: #eee; padding: 0; font-size: 12px; outline: none;
 }
+.goal input[type=text]::placeholder { color: #6a6a75; }
 .goal.done input[type=text] { text-decoration: line-through; color: #7a7a85; }
 .goal .del { background: none; border: none; color: #6a6a75; cursor: pointer; padding: 0 2px; font-size: 14px; }
 .goal .del:hover { color: #ff8a8a; background: none; }
 .add-goal {
   width: auto; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
   border-radius: 8px; color: #eee; padding: 5px 10px; font-size: 12px; cursor: pointer;
-  margin-top: 2px; margin-left: 24px; /* 체크박스(16px)+간격(8px)만큼 들여서 입력칸과 정렬 */
+  margin-top: 2px;
 }
 .add-goal:hover { background: rgba(255,255,255,0.18); }
 #streak { font-size: 11px; color: #ffc75f; margin-top: 2px; }

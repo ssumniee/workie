@@ -4,7 +4,7 @@ const fs = require('fs');
 const { readConfig, writeConfig, getRoots } = require('./config');
 const { SessionTracker } = require('./sessions');
 const { petsDirs, scanPets, petData } = require('./pets');
-const { listApps, focusApp, systemLoad } = require('./apps');
+const { listTargets, focusTarget, systemLoad } = require('./apps');
 
 let win = null;
 let tray = null;
@@ -102,8 +102,8 @@ ipcMain.handle('pets:open-dir', () => {
   fs.mkdirSync(dir, { recursive: true });
   return shell.openPath(dir);
 });
-ipcMain.handle('apps:list', () => listApps());
-ipcMain.on('apps:focus', (_e, name) => focusApp(name));
+ipcMain.handle('targets:list', () => listTargets());
+ipcMain.on('targets:focus', (_e, fav) => focusTarget(fav));
 ipcMain.on('mouse:interactive', (_e, interactive) => {
   if (!win) return;
   if (interactive) win.setIgnoreMouseEvents(false);

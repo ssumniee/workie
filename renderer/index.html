@@ -18,9 +18,17 @@
         <div id="streak"></div>
       </details>
 
-      <details class="sec" data-sec="apps" open>
-        <summary>지금 쓰는 앱 <span class="hint">(누르면 이동)</span></summary>
-        <div id="apps-list"><div class="empty">불러오는 중…</div></div>
+      <details class="sec" data-sec="favs" open>
+        <summary>바로가기</summary>
+        <div id="favs-list"></div>
+        <div id="fav-picker" hidden>
+          <div class="picker-head">
+            <span>등록할 대상 선택</span>
+            <button id="fav-picker-close" class="del">✕</button>
+          </div>
+          <div id="fav-picker-list" class="picker-list"><div class="empty">불러오는 중…</div></div>
+        </div>
+        <button id="fav-add" class="add-goal">+ 등록</button>
       </details>
 
       <div class="btn-row" style="margin-top:10px">

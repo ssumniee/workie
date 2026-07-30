@@ -18,10 +18,12 @@ $('#open-settings').addEventListener('click', () => showSettings(true));
 $('#back-main').addEventListener('click', () => showSettings(false));
 
 function panelOpenChanged() {
-  setAppsPolling(S.panelOpen);
   if (S.panelOpen) {
     showSettings(false);
     renderGoals();
+    renderFavs();
+  } else {
+    showPicker(false);
   }
 }
 
@@ -111,42 +113,199 @@ function onGoalChange() {
   renderGoals();
 }
 
-// ---------- 지금 쓰는 앱 ----------
-let appsTimer = null;
-async function loadApps() {
-  const apps = await api.listApps();
-  const box = $('#apps-list');
+// ---------- 바로가기 (등록한 앱/창/크롬 탭) ----------
+function favIcon(fav) {
+  const placeholder = () => {
+    const s = document.createElement('span');
+    s.className = 'app-icon placeholder';
+    s.textContent = fav.type === 'tab' ? '🌐' : ((fav.app || '?')[0]);
+    return s;
+  };
+  // 사용자가 지정한 이모지 최우선
+  if (fav.emoji) {
+    const s = document.createElement('span');
+    s.className = 'app-icon emoji';
+    s.textContent = fav.emoji;
+    return s;
+  }
+  // 탭은 사이트 파비콘
+  if (fav.type === 'tab' && fav.url) {
+    try {
+      const host = new URL(fav.url).hostname;
+      const ic = document.createElement('img');
+      ic.className = 'app-icon favicon';
+      ic.src = `https://www.google.com/s2/favicons?domain=${host}&sz=64`;
+      ic.onerror = () => ic.replaceWith(placeholder()); // 오프라인 등
+      return ic;
+    } catch { return placeholder(); }
+  }
+  // 앱/창은 앱 아이콘
+  if (fav.icon) {
+    const ic = document.createElement('img');
+    ic.className = 'app-icon'; ic.src = fav.icon;
+    return ic;
+  }
+  return placeholder();
+}
+
+function favLabel(fav) {
+  if (fav.label) return fav.label; // 사용자가 붙인 이름 우선
+  if (fav.type === 'tab') return fav.title || fav.url;
+  if (fav.type === 'window') return `${fav.app} · ${fav.title}`;
+  return fav.app;
+}
+
+function renderFavs() {
+  const box = $('#favs-list');
   box.innerHTML = '';
-  if (!apps.length) { box.innerHTML = '<div class="empty">감지된 앱이 없어요</div>'; return; }
-  const maxCpu = Math.max(...apps.map(a => a.cpu), 1);
-  apps.forEach(a => {
+  const favs = S.cfg.favorites || [];
+  if (!favs.length) {
+    box.innerHTML = '<div class="empty">자주 쓰는 앱·창·크롬 탭을 등록해두면 한 번에 이동해요</div>';
+    return;
+  }
+  favs.forEach((f, i) => {
     const d = document.createElement('div');
     d.className = 'item clickable';
-    let ic;
-    if (a.icon) {
-      ic = document.createElement('img');
-      ic.className = 'app-icon'; ic.src = a.icon;
-    } else {
-      ic = document.createElement('span');
-      ic.className = 'app-icon placeholder';
-      ic.textContent = a.name[0] || '?';
-    }
+    // 아이콘 클릭 → 이모지 지정 (비우면 원래 아이콘으로)
+    const ic = favIcon(f);
+    ic.title = '이모지 아이콘 지정';
+    ic.style.cursor = 'pointer';
+    ic.onclick = e => {
+      e.stopPropagation();
+      const inp = document.createElement('input');
+      inp.className = 'emoji-edit'; inp.maxLength = 2;
+      inp.value = f.emoji || '';
+      inp.onclick = ev => ev.stopPropagation();
+      inp.onkeydown = ev => {
+        if (ev.key === 'Enter') inp.blur();
+        if (ev.key === 'Escape') { inp.value = f.emoji || ''; inp.blur(); }
+      };
+      inp.onblur = async () => {
+        const v = inp.value.trim();
+        if (v) f.emoji = v; else delete f.emoji;
+        S.cfg = await api.setConfig({ favorites: favs });
+        renderFavs();
+      };
+      ic.replaceWith(inp);
+      inp.focus(); inp.select();
+    };
     const l = document.createElement('span');
-    l.className = 'label'; l.textContent = a.name;
-    const bar = document.createElement('span');
-    bar.className = 'cpu-bar';
-    bar.style.width = Math.max(4, (a.cpu / maxCpu) * 50) + 'px';
+    l.className = 'label'; l.textContent = favLabel(f);
+    l.title = f.type === 'tab' ? f.url : favLabel(f);
     const m = document.createElement('span');
-    m.className = 'meta cpu-meta'; m.textContent = a.cpu + '%';
-    d.append(ic, l, bar, m);
-    d.onclick = () => api.focusApp(a.name);
+    m.className = 'meta';
+    m.textContent = f.type === 'tab' ? '탭' : f.type === 'window' ? '창' : '앱';
+    const edit = document.createElement('button');
+    edit.className = 'del'; edit.textContent = '✎'; edit.title = '이름 바꾸기';
+    edit.onclick = e => {
+      e.stopPropagation();
+      const inp = document.createElement('input');
+      inp.className = 'rename'; inp.value = f.label || '';
+      inp.placeholder = favLabel({ ...f, label: '' });
+      inp.onclick = ev => ev.stopPropagation();
+      inp.onkeydown = ev => {
+        if (ev.key === 'Enter') inp.blur();
+        if (ev.key === 'Escape') { inp.value = f.label || ''; inp.blur(); }
+      };
+      inp.onblur = async () => {
+        const v = inp.value.trim();
+        if (v) f.label = v; else delete f.label; // 비우면 원래 이름으로
+        S.cfg = await api.setConfig({ favorites: favs });
+        renderFavs();
+      };
+      l.replaceWith(inp);
+      inp.focus(); inp.select();
+    };
+    const del = document.createElement('button');
+    del.className = 'del'; del.textContent = '✕';
+    del.onclick = async e => {
+      e.stopPropagation();
+      const next = favs.filter((_, j) => j !== i);
+      S.cfg = await api.setConfig({ favorites: next });
+      renderFavs();
+    };
+    d.append(ic, l, m, edit, del);
+    // 이름/이모지 편집 중에는 행 클릭으로 포커스 이동하지 않음
+    d.onclick = () => { if (!d.querySelector('input.rename, input.emoji-edit')) api.focusTarget(f); };
     box.appendChild(d);
   });
 }
-function setAppsPolling(on) {
-  clearInterval(appsTimer);
-  if (on) { loadApps(); appsTimer = setInterval(loadApps, 8000); }
+
+async function addFav(fav) {
+  const favs = S.cfg.favorites || [];
+  const key = f => f.type + '|' + (f.type === 'tab' ? f.url : f.app + '|' + (f.title || ''));
+  if (favs.some(f => key(f) === key(fav))) { showPicker(false); return; }
+  S.cfg = await api.setConfig({ favorites: [...favs, fav] });
+  showPicker(false);
+  renderFavs();
 }
+
+function showPicker(on) {
+  $('#fav-picker').hidden = !on;
+  $('#fav-add').hidden = on;
+  if (on) loadPicker();
+}
+
+async function loadPicker() {
+  const box = $('#fav-picker-list');
+  box.innerHTML = '<div class="empty">불러오는 중…</div>';
+  const t = await api.listTargets();
+  box.innerHTML = '';
+  const group = label => {
+    const h = document.createElement('div');
+    h.className = 'picker-group'; h.textContent = label;
+    box.appendChild(h);
+  };
+  const row = (fav, label, sub) => {
+    const d = document.createElement('div');
+    d.className = 'item clickable';
+    const l = document.createElement('span');
+    l.className = 'label'; l.textContent = label;
+    if (sub) l.title = sub;
+    d.append(favIcon(fav), l);
+    d.onclick = () => addFav(fav);
+    box.appendChild(d);
+  };
+  // URL 직접 등록 (아사나 티켓 등 — 열려 있지 않아도 등록 가능)
+  group('URL로 추가');
+  const urlRow = document.createElement('div');
+  urlRow.className = 'url-add';
+  const urlInp = document.createElement('input');
+  urlInp.placeholder = 'https:// 링크 붙여넣기';
+  const urlBtn = document.createElement('button');
+  urlBtn.textContent = '추가';
+  const submitUrl = () => {
+    const v = urlInp.value.trim();
+    if (!/^https?:\/\//.test(v)) { urlInp.focus(); return; }
+    addFav({ type: 'tab', url: v, title: '' });
+  };
+  urlBtn.onclick = submitUrl;
+  urlInp.onkeydown = e => { if (e.key === 'Enter') submitUrl(); };
+  urlRow.append(urlInp, urlBtn);
+  box.appendChild(urlRow);
+  if (t.tabs.length) {
+    group('크롬 탭');
+    t.tabs.forEach(tab => row({ type: 'tab', url: tab.url, title: tab.title }, tab.title || tab.url, tab.url));
+  }
+  group('창');
+  if (t.windowsDenied) {
+    const e = document.createElement('div');
+    e.className = 'empty';
+    e.textContent = '창 목록을 보려면 시스템 설정 → 개인정보 보호 → 손쉬운 사용에서 work-pet을 허용해주세요';
+    box.appendChild(e);
+  } else if (!t.windows.length) {
+    box.insertAdjacentHTML('beforeend', '<div class="empty">열려 있는 창이 없어요</div>');
+  } else {
+    t.windows.forEach(w => row({ type: 'window', app: w.app, title: w.title, icon: w.icon }, `${w.app} · ${w.title}`));
+  }
+  if (t.apps.length) {
+    group('앱');
+    t.apps.forEach(a => row({ type: 'app', app: a.name, icon: a.icon }, a.name));
+  }
+}
+
+$('#fav-add').addEventListener('click', () => showPicker(true));
+$('#fav-picker-close').addEventListener('click', () => showPicker(false));
 
 // ---------- 감시 폴더 ----------
 function renderRoots() {
