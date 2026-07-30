@@ -22,7 +22,6 @@ function panelOpenChanged() {
   if (S.panelOpen) {
     showSettings(false);
     renderGoals();
-    renderSessions();
   }
 }
 
@@ -147,33 +146,6 @@ async function loadApps() {
 function setAppsPolling(on) {
   clearInterval(appsTimer);
   if (on) { loadApps(); appsTimer = setInterval(loadApps, 8000); }
-}
-
-// ---------- 세션 ----------
-function renderSessions() {
-  const now = Date.now();
-  const act = $('#active-list');
-  act.innerHTML = '';
-  if (!S.snap.active.length) act.innerHTML = '<div class="empty">지금은 조용해요</div>';
-  S.snap.active.forEach(s => {
-    const d = document.createElement('div');
-    d.className = 'item working';
-    d.innerHTML = '<span class="label"></span><span class="meta"></span>';
-    d.querySelector('.label').textContent = s.label;
-    d.querySelector('.meta').textContent = fmtDur(now - s.startedAt) + ' 경과';
-    act.appendChild(d);
-  });
-  const rec = $('#recent-list');
-  rec.innerHTML = '';
-  if (!S.snap.recent.length) rec.innerHTML = '<div class="empty">아직 없어요</div>';
-  S.snap.recent.slice(0, 6).forEach(r => {
-    const d = document.createElement('div');
-    d.className = 'item done';
-    d.innerHTML = '<span class="label"></span><span class="meta"></span>';
-    d.querySelector('.label').textContent = r.label;
-    d.querySelector('.meta').textContent = `${fmtTime(r.at)} · ${fmtDur(r.durationMs)}`;
-    rec.appendChild(d);
-  });
 }
 
 // ---------- 감시 폴더 ----------

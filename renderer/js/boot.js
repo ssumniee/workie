@@ -12,7 +12,6 @@ api.onSessions(s => {
       break;
     }
   }
-  if (S.panelOpen) renderSessions();
   updateBubbleForState();
 });
 
@@ -87,5 +86,5 @@ setInterval(() => {
   S.petY = S.cfg.petY ?? 6;
 
   setInterval(behaviorTick, 100);
-  setInterval(() => { ensureGoals(); if (S.panelOpen) renderSessions(); }, 60 * 1000);
+  setInterval(ensureGoals, 60 * 1000);
 })();

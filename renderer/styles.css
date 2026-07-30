@@ -159,7 +159,8 @@ body.panel-open #panel { display: block; }
 .cpu-bar { height: 4px; border-radius: 2px; background: var(--accent); min-width: 4px; }
 
 .goal { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-.goal input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
+input[type=checkbox] { accent-color: var(--accent); } /* 알림 등 모든 체크박스 공통 */
+.goal input[type=checkbox] { width: 16px; height: 16px; }
 .goal input[type=text] {
   flex: 1; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
   border-radius: 8px; color: #eee; padding: 6px 8px; font-size: 12px; outline: none;
@@ -168,10 +169,10 @@ body.panel-open #panel { display: block; }
 .goal .del { background: none; border: none; color: #6a6a75; cursor: pointer; padding: 0 2px; font-size: 14px; }
 .goal .del:hover { color: #ff8a8a; background: none; }
 .add-goal {
-  width: 100%; border: 1.5px dashed rgba(255,255,255,0.25); background: transparent;
-  border-radius: 8px; color: #9a9aa5; padding: 7px; font-size: 12px; cursor: pointer; margin-top: 2px;
+  width: auto; border: 1px dashed rgba(255,255,255,0.22); background: transparent;
+  border-radius: 6px; color: #8a8a95; padding: 3px 9px; font-size: 11px; cursor: pointer; margin-top: 2px;
 }
-.add-goal:hover { border-color: rgba(255,255,255,0.45); color: #ccc; background: transparent; }
+.add-goal:hover { border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: #ccc; background: transparent; }
 #streak { font-size: 11px; color: #ffc75f; margin-top: 2px; }
 
 .pet-thumb {
