@@ -44,10 +44,14 @@ Codex 펫 표준 포맷(`pet.json` + `spritesheet.webp`, 1536×1872 아틀라스
 
 ```bash
 cd ~/ssumniee/work-pet
-npm install && npm start     # 또는 pnpm / yarn / bun 아무거나
+npm install && npm start
 ```
 
 Node.js 18+ 필요. 화면 오른쪽 아래에 펫이 나타납니다.
+
+패키지 매니저는 npm으로 고정했습니다(package-lock.json). electron의 postinstall 바이너리 다운로드가
+pnpm(v10+)·bun에서는 스크립트 승인 설정이 따로 필요한 반면 npm은 설정 없이 동작하고,
+의존성이 1개뿐이라 다른 매니저의 속도·디스크 이점이 의미가 없기 때문입니다.
 
 ## 조작
 
@@ -58,6 +62,6 @@ Node.js 18+ 필요. 화면 오른쪽 아래에 펫이 나타납니다.
 ## 앱으로 패키징 (선택)
 
 ```bash
-npm install --save-dev electron-builder   # 사용하는 매니저로 devDependency 추가
+npm install --save-dev electron-builder
 npx electron-builder --mac
 ```
