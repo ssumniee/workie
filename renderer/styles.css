@@ -185,10 +185,10 @@ input[type=checkbox]:checked::after {
 .goal .del { background: none; border: none; color: #6a6a75; cursor: pointer; padding: 0 2px; font-size: 14px; }
 .goal .del:hover { color: #ff8a8a; background: none; }
 .add-goal {
-  width: auto; border: 1px dashed rgba(255,255,255,0.22); background: transparent;
-  border-radius: 6px; color: #8a8a95; padding: 3px 9px; font-size: 11px; cursor: pointer; margin-top: 2px;
+  width: auto; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 8px; color: #eee; padding: 5px 10px; font-size: 12px; cursor: pointer; margin-top: 2px;
 }
-.add-goal:hover { border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: #ccc; background: transparent; }
+.add-goal:hover { background: rgba(255,255,255,0.18); }
 #streak { font-size: 11px; color: #ffc75f; margin-top: 2px; }
 
 .pet-thumb {

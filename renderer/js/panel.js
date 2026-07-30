@@ -65,7 +65,7 @@ function renderGoals() {
   });
   const add = document.createElement('button');
   add.className = 'add-goal';
-  add.textContent = '+ 목표 추가';
+  add.textContent = '+ 추가';
   add.onclick = () => {
     S.cfg.goals.items.push({ text: '', done: false });
     onGoalChange();
