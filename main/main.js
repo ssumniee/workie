@@ -1,0 +1,110 @@
+const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, screen, Notification, shell } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { readConfig, writeConfig, getRoots } = require('./config');
+const { SessionTracker } = require('./sessions');
+const { petsDirs, scanPets } = require('./pets');
+const { listApps, focusApp, systemLoad } = require('./apps');
+
+let win = null;
+let tray = null;
+let tracker = null;
+
+// ---------- 알림 (아이콘 = 현재 펫) ----------
+function notify(title, body) {
+  if (readConfig().notify === false) return;
+  const opts = { title, body };
+  const dataUrl = readConfig().petIcon;
+  if (dataUrl) {
+    try { opts.icon = nativeImage.createFromDataURL(dataUrl); } catch { }
+  }
+  new Notification(opts).show();
+}
+
+// ---------- 창 / 트레이 ----------
+// 작업 영역 전체를 덮는 투명 클릭 통과 레이어 — 펫을 화면 어디로든 옮길 수 있다
+function createWindow() {
+  const wa = screen.getPrimaryDisplay().workArea;
+  win = new BrowserWindow({
+    width: wa.width,
+    height: wa.height,
+    x: wa.x,
+    y: wa.y,
+    transparent: true,
+    frame: false,
+    resizable: false,
+    hasShadow: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    webPreferences: {
+      preload: path.join(__dirname, '..', 'preload.js'),
+      contextIsolation: true
+    }
+  });
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  win.setIgnoreMouseEvents(true, { forward: true }); // 기본은 클릭 통과
+  win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+}
+
+function createTray() {
+  tray = new Tray(nativeImage.createEmpty());
+  tray.setTitle('🐾');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: '펫 보이기/숨기기', click: () => (win.isVisible() ? win.hide() : win.show()) },
+    { type: 'separator' },
+    { label: '종료', click: () => app.quit() }
+  ]));
+}
+
+// ---------- 세션 트래커 ----------
+function startTracker() {
+  tracker = new SessionTracker();
+  tracker.setRoots(getRoots());
+  const push = () => win && !win.isDestroyed() && win.webContents.send('sessions:update', tracker.snapshot());
+  tracker.on('update', push);
+  tracker.on('done', done => {
+    notify('답변 도착 🔔', `${done.label} — ${Math.round(done.durationMs / 1000)}초 작업 완료`);
+    if (win && !win.isDestroyed()) win.webContents.send('sessions:done', done);
+  });
+}
+
+// ---------- IPC ----------
+ipcMain.handle('config:get', () => ({ ...readConfig(), roots: getRoots() }));
+ipcMain.handle('config:set', (_e, patch) => {
+  const next = writeConfig(patch);
+  if (patch.roots) tracker.setRoots(getRoots());
+  return { ...next, roots: getRoots() };
+});
+ipcMain.handle('sessions:get', () => tracker.snapshot());
+ipcMain.handle('pets:list', () => scanPets());
+ipcMain.handle('pets:open-dir', () => {
+  const dir = petsDirs()[1];
+  fs.mkdirSync(dir, { recursive: true });
+  return shell.openPath(dir);
+});
+ipcMain.handle('apps:list', () => listApps());
+ipcMain.on('apps:focus', (_e, name) => focusApp(name));
+ipcMain.on('mouse:interactive', (_e, interactive) => {
+  if (!win) return;
+  if (interactive) win.setIgnoreMouseEvents(false);
+  else win.setIgnoreMouseEvents(true, { forward: true });
+});
+ipcMain.on('notify', (_e, { title, body }) => notify(title, body));
+ipcMain.on('app:quit', () => app.quit());
+
+app.whenReady().then(() => {
+  if (process.platform === 'darwin' && app.dock) app.dock.hide();
+  createWindow();
+  createTray();
+  startTracker();
+  win.webContents.on('did-finish-load', () =>
+    win.webContents.send('sessions:update', tracker.snapshot()));
+  // 시스템 부하 → 펫의 열일 강도 동기화 (5초마다)
+  setInterval(() => {
+    if (win && !win.isDestroyed()) win.webContents.send('cpu:update', systemLoad());
+  }, 5000);
+});
+
+app.on('window-all-closed', () => app.quit());
+app.on('quit', () => tracker && tracker.dispose());

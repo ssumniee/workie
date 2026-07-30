@@ -2,7 +2,7 @@
   "name": "work-pet",
   "version": "3.0.0",
   "description": "일하는 사람의 하루를 나타내는 데스크톱 펫",
-  "main": "main.js",
+  "main": "main/main.js",
   "scripts": {
     "start": "electron .",
     "dev": "electronmon ."

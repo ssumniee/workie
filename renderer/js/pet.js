@@ -1,0 +1,223 @@
+// 펫: 스프라이트 엔진 + 행동 머신 + 드래그/클릭 + 말풍선 + 크기/알림 아이콘
+
+// ---------- Codex 스프라이트 (1536x1872, 8열x9행, 셀 192x208) ----------
+const CELL_W = 192, CELL_H = 208;
+const SPRITE_ROWS = {
+  idle: { row: 0, frames: 6 }, 'running-right': { row: 1, frames: 8 },
+  'running-left': { row: 2, frames: 8 }, waving: { row: 3, frames: 4 },
+  jumping: { row: 4, frames: 5 }, failed: { row: 5, frames: 8 },
+  waiting: { row: 6, frames: 6 }, running: { row: 7, frames: 6 }, review: { row: 8, frames: 6 }
+};
+let frameIdx = 0;
+let spriteTimer = null;
+const petCtx = $('#pet-canvas').getContext('2d');
+
+function rowForState(state) {
+  switch (state) {
+    case 'walk': return S.dir > 0 ? 'running-right' : 'running-left';
+    case 'work': return 'running';
+    case 'alert': case 'drag': return 'jumping';
+    default: return 'idle'; // idle | nap
+  }
+}
+
+function spriteFps(state) {
+  if (state === 'nap') return 480;
+  if (state === 'walk' || state === 'alert' || state === 'drag') return 110;
+  if (state === 'work') { const t = busyTier(); return t >= 3 ? 80 : t === 2 ? 110 : 140; }
+  return 140;
+}
+
+function drawFrame() {
+  if (!S.sheet) return;
+  const anim = SPRITE_ROWS[rowForState(S.curState)];
+  frameIdx = frameIdx % anim.frames;
+  petCtx.clearRect(0, 0, CELL_W, CELL_H);
+  petCtx.drawImage(S.sheet, frameIdx * CELL_W, anim.row * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H);
+  frameIdx++;
+}
+
+function restartSpriteLoop() {
+  clearInterval(spriteTimer);
+  if (!S.sheet) return;
+  frameIdx = 0;
+  spriteTimer = setInterval(drawFrame, spriteFps(S.curState));
+  drawFrame();
+}
+
+// ---------- 크기 ----------
+function applyScale() {
+  S.scale = S.cfg.petScale || 1;
+  $('#pet-wrap').style.width = petW() + 'px';
+  const canvas = $('#pet-canvas');
+  canvas.style.width = petW() + 'px';
+  canvas.style.height = petH() + 'px';
+  const svg = $('#pet');
+  svg.setAttribute('width', petW());
+  svg.setAttribute('height', Math.round(150 * S.scale));
+}
+
+// ---------- 알림 아이콘 = 현재 펫 ----------
+async function updatePetIcon() {
+  try {
+    const c = document.createElement('canvas');
+    c.width = 192; c.height = 208;
+    const g = c.getContext('2d');
+    if (S.sheet) {
+      g.drawImage(S.sheet, 0, 0, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H); // idle 첫 프레임
+    } else {
+      const clone = $('#pet').cloneNode(true);
+      // standalone SVG에는 상태 CSS가 없으므로 기본 표정만 남긴다
+      const show = new Set(['eyes-open', 'mouth-happy']);
+      ['eyes-open', 'eyes-closed', 'mouth-sleep', 'mouth-neutral', 'mouth-happy', 'laptop', 'alert-mark', 'sparkles']
+        .forEach(id => {
+          const el = clone.querySelector('#' + id);
+          if (el) el.setAttribute('style', 'display:' + (show.has(id) ? 'block' : 'none'));
+        });
+      clone.setAttribute('width', 150); clone.setAttribute('height', 150);
+      const url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(clone))));
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      g.drawImage(img, 21, 29, 150, 150);
+    }
+    S.cfg = await api.setConfig({ petIcon: c.toDataURL('image/png') });
+  } catch { }
+}
+
+// ---------- 펫 선택 ----------
+async function selectPet(pet) {
+  if (!pet) {
+    S.sheet = null;
+    clearInterval(spriteTimer);
+    S.cfg = await api.setConfig({ petId: null });
+    behaviorTick();
+    updatePetIcon();
+    return;
+  }
+  const img = new Image();
+  img.onload = async () => {
+    S.sheet = img;
+    S.cfg = await api.setConfig({ petId: pet.id });
+    restartSpriteLoop();
+    behaviorTick();
+    updatePetIcon();
+  };
+  img.onerror = () => { S.sheet = null; };
+  img.src = pet.sheetUrl;
+}
+
+// ---------- 행동 머신 ----------
+function pickBehavior() {
+  const now = Date.now();
+  if (isNight()) {
+    return Math.random() < 0.7
+      ? { type: 'nap', until: now + rand(60, 150) * 1000 }
+      : { type: 'idle', until: now + rand(8, 20) * 1000 };
+  }
+  const r = Math.random();
+  if (r < 0.35) { S.dir = Math.random() < 0.5 ? 1 : -1; return { type: 'walk', until: now + rand(3, 9) * 1000 }; }
+  if (r < 0.88) return { type: 'idle', until: now + rand(4, 12) * 1000 };
+  return { type: 'nap', until: now + rand(15, 45) * 1000 };
+}
+
+function computeState() {
+  const now = Date.now();
+  if (S.dragging) return 'drag';
+  if (now < S.alertUntil || now < S.celebrateUntil) return 'alert';
+  if (S.snap.active.length > 0 || busyTier() >= 2) return 'work'; // 세션 또는 높은 시스템 부하 = 열일 중
+  if (S.panelOpen) return 'idle'; // 패널 열려 있으면 얌전히 대기
+  if (now > S.behavior.until) S.behavior = pickBehavior();
+  return S.behavior.type; // idle | walk | nap
+}
+
+function behaviorTick() {
+  const prev = S.curState;
+  S.curState = computeState();
+
+  if (S.curState === 'walk' && !S.dragging) {
+    S.petX += S.dir * 4.5; // 100ms당 4.5px
+    const maxX = window.innerWidth - petW() - 8;
+    if (S.petX <= 8) { S.petX = 8; S.dir = 1; }
+    if (S.petX >= maxX) { S.petX = maxX; S.dir = -1; }
+  }
+  const wrap = $('#pet-wrap');
+  wrap.style.left = S.petX + 'px';
+  wrap.style.bottom = S.petY + 'px';
+
+  // 패널은 항상 펫 위쪽, 화면 밖으로 나가지 않게
+  if (S.panelOpen) {
+    const panel = $('#panel');
+    const left = Math.max(8, Math.min(window.innerWidth - 328, S.petX + petW() / 2 - 160));
+    panel.style.left = left + 'px';
+    panel.style.bottom = Math.min(S.petY + petH() + 22, window.innerHeight - 490) + 'px';
+  }
+
+  const t = busyTier();
+  document.body.className =
+    'state-' + S.curState +
+    (S.panelOpen ? ' panel-open' : '') +
+    (S.sheet ? ' sprite' : '') +
+    (!S.sheet && S.curState === 'walk' && S.dir < 0 ? ' flip' : '') +
+    (t >= 3 ? ' busy-3' : t === 2 ? ' busy-2' : '');
+
+  if (prev !== S.curState) { restartSpriteLoop(); updateBubbleForState(); }
+}
+
+// ---------- 말풍선 ----------
+let bubbleTimer = null;
+function showBubble(text, ms) {
+  const b = $('#bubble');
+  b.textContent = text;
+  b.classList.add('show');
+  clearTimeout(bubbleTimer);
+  if (ms) bubbleTimer = setTimeout(() => b.classList.remove('show'), ms);
+}
+function hideBubble() { clearTimeout(bubbleTimer); $('#bubble').classList.remove('show'); }
+
+function updateBubbleForState() {
+  if (Date.now() < S.celebrateUntil) {
+    showBubble('오늘 목표 전부 달성! 최고예요 🎉', 0);
+  } else if (S.curState === 'work' && S.snap.active.length) {
+    const n = S.snap.active.length;
+    showBubble(n === 1 ? `${S.snap.active[0].label} 작업을 지켜보는 중` : `세션 ${n}개 동시 진행 중!`, 6000);
+  } else {
+    hideBubble();
+  }
+}
+
+// ---------- 마우스: 클릭 통과 제어 ----------
+let interactive = false;
+document.addEventListener('mousemove', e => {
+  const hit = !!e.target.closest?.('.hit') || S.dragging;
+  if (hit !== interactive) { interactive = hit; api.setInteractive(hit); }
+});
+
+// ---------- 드래그 & 클릭 ----------
+let dragMoved = false, dragOffX = 0, dragOffY = 0;
+$('#pet-body').addEventListener('mousedown', e => {
+  S.dragging = true; dragMoved = false;
+  dragOffX = e.clientX - S.petX;
+  dragOffY = (window.innerHeight - e.clientY) - S.petY;
+  e.preventDefault();
+});
+document.addEventListener('mousemove', e => {
+  if (!S.dragging) return;
+  const nx = Math.max(8, Math.min(window.innerWidth - petW() - 8, e.clientX - dragOffX));
+  const ny = Math.max(6, Math.min(window.innerHeight - 220, (window.innerHeight - e.clientY) - dragOffY));
+  if (Math.abs(nx - S.petX) > 4 || Math.abs(ny - S.petY) > 4) dragMoved = true;
+  S.petX = nx; S.petY = ny;
+});
+document.addEventListener('mouseup', async () => {
+  if (!S.dragging) return;
+  S.dragging = false;
+  if (!dragMoved) onPetClick();
+  else S.cfg = await api.setConfig({ petX: S.petX, petY: S.petY }); // 놓은 위치 기억
+});
+
+function onPetClick() {
+  if (Date.now() < S.celebrateUntil) { S.celebrateUntil = 0; hideBubble(); return; }
+  S.panelOpen = !S.panelOpen;
+  panelOpenChanged(); // panel.js
+  behaviorTick();
+  if (!S.panelOpen && Math.random() < 0.4) showBubble('😊', 1500); // 쓰다듬기 반응
+}

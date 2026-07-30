@@ -1,0 +1,37 @@
+// 공유 상태 + 공용 헬퍼 (모든 렌더러 스크립트가 사용)
+const S = {
+  cfg: {},
+  snap: { active: [], recent: [], roots: [] },
+  pets: [],
+  sheet: null,          // 로드된 스프라이트시트 Image (null = 내장 고양이)
+  panelOpen: false,
+  petX: 60, petY: 6,    // petY = 화면 아래에서부터의 거리
+  dir: 1,
+  scale: 1,
+  behavior: { type: 'idle', until: 0 },
+  curState: 'idle',
+  alertUntil: 0,
+  celebrateUntil: 0,
+  dragging: false,
+  cpuLoad: 0            // 시스템 부하 0~1 — 펫의 열일 강도
+};
+
+const $ = s => document.querySelector(s);
+const todayStr = () => new Date().toLocaleDateString('sv');
+const rand = (a, b) => a + Math.random() * (b - a);
+const isNight = () => { const h = new Date().getHours(); return h >= 22 || h < 6; };
+const fmtDur = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s}초` : `${Math.floor(s / 60)}분 ${s % 60}초`; };
+const fmtTime = t => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+const shortPath = p => p.replace(/^\/Users\/[^/]+/, '~');
+
+const BASE_W = 150, BASE_H = 163;
+const petW = () => Math.round(BASE_W * S.scale);
+const petH = () => Math.round(BASE_H * S.scale);
+
+// 열일 강도: 세션 수와 시스템 부하 중 큰 쪽 (0~3)
+function busyTier() {
+  const n = S.snap.active.length;
+  const sessionTier = n >= 3 ? 3 : n;
+  const cpuTier = S.cpuLoad > 0.85 ? 3 : S.cpuLoad > 0.55 ? 2 : S.cpuLoad > 0.3 ? 1 : 0;
+  return Math.max(sessionTier, cpuTier);
+}
