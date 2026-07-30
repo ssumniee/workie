@@ -1,12 +1,12 @@
 const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, screen, Notification, shell } = require('electron');
 const { pathToFileURL } = require('url');
+const { execFile } = require('child_process');
 const path = require('path');
 const os = require('os');
 const fs = require('fs');
 const { SessionTracker } = require('./sessions');
 
-const COLLAPSED = { w: 230, h: 270 };
-const EXPANDED = { w: 340, h: 560 };
+// 창은 작업 영역 전체를 덮는 투명 클릭 통과 레이어 — 펫을 화면 어디로든 옮길 수 있다
 
 const DEFAULT_ROOTS = [
   path.join(os.homedir(), '.claude', 'projects'),
@@ -34,12 +34,12 @@ function getRoots() {
 
 // ---------- window / tray ----------
 function createWindow() {
-  const { width, height } = screen.getPrimaryDisplay().workAreaSize;
+  const wa = screen.getPrimaryDisplay().workArea;
   win = new BrowserWindow({
-    width: COLLAPSED.w,
-    height: COLLAPSED.h,
-    x: width - COLLAPSED.w - 24,
-    y: height - COLLAPSED.h - 24,
+    width: wa.width,
+    height: wa.height,
+    x: wa.x,
+    y: wa.y,
     transparent: true,
     frame: false,
     resizable: false,
@@ -53,6 +53,8 @@ function createWindow() {
   });
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  // 기본은 클릭 통과 — 펫/패널 위에서만 렌더러가 해제 요청
+  win.setIgnoreMouseEvents(true, { forward: true });
   win.loadFile('index.html');
 }
 
@@ -66,7 +68,7 @@ function createTray() {
   ]));
 }
 
-// ---------- tracker ----------
+// ---------- 세션 트래커 ----------
 function startTracker() {
   tracker = new SessionTracker();
   tracker.setRoots(getRoots());
@@ -83,12 +85,11 @@ function startTracker() {
   });
 }
 
-// ---------- Codex 호환 펫 스캔 ----------
-// 펫 = <폴더>/pet.json + spritesheet.webp(png)  (Codex 커뮤니티 표준 포맷)
+// ---------- Codex 호환 펫 ----------
 function petsDirs() {
   return [
-    path.join(os.homedir(), '.codex', 'pets'),              // Codex가 쓰는 위치 (petdex 등에서 설치한 펫)
-    path.join(app.getPath('userData'), 'pets')              // 이 앱 전용 위치
+    path.join(os.homedir(), '.codex', 'pets'),
+    path.join(app.getPath('userData'), 'pets')
   ];
 }
 
@@ -100,10 +101,9 @@ function scanPets() {
     for (const e of entries) {
       if (!e.isDirectory()) continue;
       const petDir = path.join(dir, e.name);
-      const manifestPath = path.join(petDir, 'pet.json');
       let manifest = {};
-      try { manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')); } catch { /* manifest 없어도 시트만으로 허용 */ }
-      let sheet = manifest.spritesheetPath
+      try { manifest = JSON.parse(fs.readFileSync(path.join(petDir, 'pet.json'), 'utf8')); } catch { }
+      const sheet = manifest.spritesheetPath
         ? path.resolve(petDir, manifest.spritesheetPath)
         : ['spritesheet.webp', 'spritesheet.png'].map(f => path.join(petDir, f)).find(f => fs.existsSync(f));
       if (!sheet || !fs.existsSync(sheet)) continue;
@@ -118,12 +118,35 @@ function scanPets() {
   return pets;
 }
 
-ipcMain.handle('pets:list', () => scanPets());
-ipcMain.handle('pets:open-dir', () => {
-  const dir = petsDirs()[1];
-  fs.mkdirSync(dir, { recursive: true });
-  return shell.openPath(dir);
-});
+// ---------- 실행 중인 앱 (CPU 기준) ----------
+function listApps() {
+  return new Promise(resolve => {
+    execFile('ps', ['-Ao', 'pcpu=,comm='], (err, stdout) => {
+      if (err) return resolve([]);
+      const agg = new Map();
+      for (const line of stdout.split('\n')) {
+        const m = line.match(/^\s*([\d.]+)\s+(.+)$/);
+        if (!m) continue;
+        const cpu = parseFloat(m[1]);
+        const appMatch = m[2].match(/([^/]+)\.app\//); // .app 번들 프로세스만
+        if (!appMatch) continue;
+        const name = appMatch[1];
+        if (name === 'Electron' || name === 'work-pet') continue;
+        agg.set(name, (agg.get(name) || 0) + cpu);
+      }
+      const apps = [...agg.entries()]
+        .map(([name, cpu]) => ({ name, cpu: Math.round(cpu * 10) / 10 }))
+        .sort((a, b) => b.cpu - a.cpu)
+        .slice(0, 6);
+      resolve(apps);
+    });
+  });
+}
+
+function focusApp(name) {
+  const safe = String(name).replace(/["\\]/g, '');
+  execFile('osascript', ['-e', `tell application "${safe}" to activate`], () => { });
+}
 
 // ---------- IPC ----------
 ipcMain.handle('config:get', () => ({ ...readConfig(), roots: getRoots() }));
@@ -133,12 +156,21 @@ ipcMain.handle('config:set', (_e, patch) => {
   return { ...next, roots: getRoots() };
 });
 ipcMain.handle('sessions:get', () => tracker.snapshot());
-ipcMain.on('window:expand', (_e, expanded) => {
+ipcMain.handle('pets:list', () => scanPets());
+ipcMain.handle('pets:open-dir', () => {
+  const dir = petsDirs()[1];
+  fs.mkdirSync(dir, { recursive: true });
+  return shell.openPath(dir);
+});
+ipcMain.handle('apps:list', () => listApps());
+ipcMain.on('apps:focus', (_e, name) => focusApp(name));
+ipcMain.on('mouse:interactive', (_e, interactive) => {
   if (!win) return;
-  const [x, y] = win.getPosition();
-  const size = expanded ? EXPANDED : COLLAPSED;
-  const cur = win.getSize();
-  win.setBounds({ x, y: y + (cur[1] - size.h), width: size.w, height: size.h });
+  if (interactive) win.setIgnoreMouseEvents(false);
+  else win.setIgnoreMouseEvents(true, { forward: true });
+});
+ipcMain.on('notify', (_e, { title, body }) => {
+  if (readConfig().notify !== false) new Notification({ title, body }).show();
 });
 ipcMain.on('app:quit', () => app.quit());
 

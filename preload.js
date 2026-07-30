@@ -4,10 +4,13 @@ contextBridge.exposeInMainWorld('api', {
   getConfig: () => ipcRenderer.invoke('config:get'),
   setConfig: patch => ipcRenderer.invoke('config:set', patch),
   getSessions: () => ipcRenderer.invoke('sessions:get'),
-  listPets: () => ipcRenderer.invoke('pets:list'),
-  openPetsDir: () => ipcRenderer.invoke('pets:open-dir'),
   onSessions: cb => ipcRenderer.on('sessions:update', (_e, snap) => cb(snap)),
   onDone: cb => ipcRenderer.on('sessions:done', (_e, done) => cb(done)),
-  expand: expanded => ipcRenderer.send('window:expand', expanded),
+  listPets: () => ipcRenderer.invoke('pets:list'),
+  openPetsDir: () => ipcRenderer.invoke('pets:open-dir'),
+  listApps: () => ipcRenderer.invoke('apps:list'),
+  focusApp: name => ipcRenderer.send('apps:focus', name),
+  setInteractive: v => ipcRenderer.send('mouse:interactive', v),
+  notify: (title, body) => ipcRenderer.send('notify', { title, body }),
   quit: () => ipcRenderer.send('app:quit')
 });
