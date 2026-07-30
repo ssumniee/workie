@@ -159,8 +159,24 @@ body.panel-open #panel { display: block; }
 .cpu-bar { height: 4px; border-radius: 2px; background: var(--accent); min-width: 4px; }
 
 .goal { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-input[type=checkbox] { accent-color: var(--accent); } /* 알림 등 모든 체크박스 공통 */
-.goal input[type=checkbox] { width: 16px; height: 16px; }
+/* 커스텀 체크박스 (모든 체크박스 공통) */
+input[type=checkbox] {
+  -webkit-appearance: none; appearance: none;
+  width: 16px; height: 16px; border-radius: 5px;
+  border: 1.5px solid rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.06);
+  cursor: pointer; position: relative; flex-shrink: 0;
+  transition: background .15s, border-color .15s;
+}
+input[type=checkbox]:hover { border-color: rgba(255,255,255,0.45); }
+input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
+input[type=checkbox]:checked::after {
+  content: ''; position: absolute; left: 4px; top: 1px;
+  width: 4px; height: 8px;
+  border: solid rgba(22,22,26,0.9);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
 .goal input[type=text] {
   flex: 1; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
   border-radius: 8px; color: #eee; padding: 6px 8px; font-size: 12px; outline: none;
