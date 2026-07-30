@@ -143,7 +143,7 @@ ipcMain.on('window:expand', (_e, expanded) => {
 ipcMain.on('app:quit', () => app.quit());
 
 app.whenReady().then(() => {
-  if (process.platform === 'darwin') app.dock.hide();
+  if (process.platform === 'darwin' && app.dock) app.dock.hide();
   createWindow();
   createTray();
   startTracker();

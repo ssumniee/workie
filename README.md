@@ -47,7 +47,7 @@ cd ~/ssumniee/work-pet
 npm install && npm start
 ```
 
-Node.js 18+ 필요. 화면 오른쪽 아래에 펫이 나타납니다.
+Node.js 22.12+ 필요. 화면 오른쪽 아래에 펫이 나타납니다.
 
 패키지 매니저는 npm으로 고정했습니다(package-lock.json). electron의 postinstall 바이너리 다운로드가
 pnpm(v10+)·bun에서는 스크립트 승인 설정이 따로 필요한 반면 npm은 설정 없이 동작하고,
