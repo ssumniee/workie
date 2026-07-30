@@ -186,7 +186,8 @@ input[type=checkbox]:checked::after {
 .goal .del:hover { color: #ff8a8a; background: none; }
 .add-goal {
   width: auto; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
-  border-radius: 8px; color: #eee; padding: 5px 10px; font-size: 12px; cursor: pointer; margin-top: 2px;
+  border-radius: 8px; color: #eee; padding: 5px 10px; font-size: 12px; cursor: pointer;
+  margin-top: 2px; margin-left: 24px; /* 체크박스(16px)+간격(8px)만큼 들여서 입력칸과 정렬 */
 }
 .add-goal:hover { background: rgba(255,255,255,0.18); }
 #streak { font-size: 11px; color: #ffc75f; margin-top: 2px; }
