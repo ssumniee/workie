@@ -31,11 +31,22 @@ function scanPets() {
         id: manifest.id || e.name,
         displayName: manifest.displayName || e.name,
         description: manifest.description || '',
-        sheetUrl: pathToFileURL(sheet).href
+        sheetUrl: pathToFileURL(sheet).href,
+        sheetPath: sheet
       });
     }
   }
   return pets;
 }
 
-module.exports = { petsDirs, scanPets };
+// 시트를 데이터 URL로 — 렌더러 캔버스가 오염되지 않아 픽셀 분석(테마 색 추출) 가능
+function petData(id) {
+  const p = scanPets().find(x => x.id === id);
+  if (!p) return null;
+  const mime = path.extname(p.sheetPath).toLowerCase() === '.webp' ? 'image/webp' : 'image/png';
+  try {
+    return `data:${mime};base64,` + fs.readFileSync(p.sheetPath).toString('base64');
+  } catch { return null; }
+}
+
+module.exports = { petsDirs, scanPets, petData };

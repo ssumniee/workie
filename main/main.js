@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { readConfig, writeConfig, getRoots } = require('./config');
 const { SessionTracker } = require('./sessions');
-const { petsDirs, scanPets } = require('./pets');
+const { petsDirs, scanPets, petData } = require('./pets');
 const { listApps, focusApp, systemLoad } = require('./apps');
 
 let win = null;
@@ -96,6 +96,7 @@ ipcMain.handle('config:set', (_e, patch) => {
 });
 ipcMain.handle('sessions:get', () => tracker.snapshot());
 ipcMain.handle('pets:list', () => scanPets());
+ipcMain.handle('pets:data', (_e, id) => petData(id));
 ipcMain.handle('pets:open-dir', () => {
   const dir = petsDirs()[1];
   fs.mkdirSync(dir, { recursive: true });

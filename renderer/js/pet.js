@@ -84,6 +84,45 @@ async function updatePetIcon() {
   } catch { }
 }
 
+// ---------- 테마 색: 펫 스프라이트에서 지배색 추출 ----------
+const DEFAULT_ACCENT = '#f0a860'; // 내장 고양이 주황
+
+function setAccent(color) {
+  document.documentElement.style.setProperty('--accent', color);
+}
+
+function extractAccent() {
+  if (!S.sheet) { setAccent(DEFAULT_ACCENT); return; }
+  try {
+    const c = document.createElement('canvas');
+    c.width = CELL_W; c.height = CELL_H;
+    const g = c.getContext('2d');
+    g.drawImage(S.sheet, 0, 0, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H); // idle 첫 프레임
+    const data = g.getImageData(0, 0, CELL_W, CELL_H).data;
+    const buckets = new Map(); // hue 버킷 → 채도·명도 가중 합
+    for (let i = 0; i < data.length; i += 16) {
+      const a = data[i + 3];
+      if (a < 200) continue;
+      const R = data[i], G = data[i + 1], B = data[i + 2];
+      const max = Math.max(R, G, B), min = Math.min(R, G, B);
+      const v = max / 255, s = max ? (max - min) / max : 0;
+      if (s < 0.25 || v < 0.25) continue; // 무채색·어두운 픽셀 제외
+      const d = max - min;
+      let h = 0;
+      if (d) h = max === R ? ((G - B) / d + 6) % 6 : max === G ? (B - R) / d + 2 : (R - G) / d + 4;
+      const key = Math.round((h * 60) / 24) % 15;
+      const w = s * v;
+      const bkt = buckets.get(key) || { w: 0, r: 0, g: 0, b: 0 };
+      bkt.w += w; bkt.r += R * w; bkt.g += G * w; bkt.b += B * w;
+      buckets.set(key, bkt);
+    }
+    let best = null;
+    for (const bkt of buckets.values()) if (!best || bkt.w > best.w) best = bkt;
+    if (!best) { setAccent(DEFAULT_ACCENT); return; }
+    setAccent(`rgb(${Math.round(best.r / best.w)}, ${Math.round(best.g / best.w)}, ${Math.round(best.b / best.w)})`);
+  } catch { setAccent(DEFAULT_ACCENT); }
+}
+
 // ---------- 펫 선택 ----------
 async function selectPet(pet) {
   if (!pet) {
@@ -91,19 +130,22 @@ async function selectPet(pet) {
     clearInterval(spriteTimer);
     S.cfg = await api.setConfig({ petId: null });
     behaviorTick();
+    extractAccent();
     updatePetIcon();
     return;
   }
+  const dataUrl = await api.petData(pet.id); // data URL이면 캔버스 픽셀 분석 가능
   const img = new Image();
   img.onload = async () => {
     S.sheet = img;
     S.cfg = await api.setConfig({ petId: pet.id });
     restartSpriteLoop();
     behaviorTick();
+    extractAccent();
     updatePetIcon();
   };
-  img.onerror = () => { S.sheet = null; };
-  img.src = pet.sheetUrl;
+  img.onerror = () => { S.sheet = null; extractAccent(); };
+  img.src = dataUrl || pet.sheetUrl;
 }
 
 // ---------- 행동 머신 ----------

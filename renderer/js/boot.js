@@ -81,7 +81,7 @@ setInterval(() => {
   await refreshPets();
   const saved = S.cfg.petId && S.pets.find(p => p.id === S.cfg.petId);
   if (saved) await selectPet(saved);
-  else updatePetIcon();
+  else { extractAccent(); updatePetIcon(); }
 
   S.petX = S.cfg.petX ?? Math.min(Math.max(8, window.innerWidth * 0.7), window.innerWidth - petW() - 8);
   S.petY = S.cfg.petY ?? 6;
