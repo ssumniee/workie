@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('api', {
   listApps: () => ipcRenderer.invoke('apps:list'),
   focusApp: name => ipcRenderer.send('apps:focus', name),
   setInteractive: v => ipcRenderer.send('mouse:interactive', v),
+  dragAt: (x, y) => ipcRenderer.send('drag:at', { x, y }),
+  onDisplayJump: cb => ipcRenderer.on('display:jumped', (_e, p) => cb(p)),
   notify: (title, body) => ipcRenderer.send('notify', { title, body }),
   quit: () => ipcRenderer.send('app:quit')
 });

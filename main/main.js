@@ -23,8 +23,26 @@ function notify(title, body) {
 
 // ---------- 창 / 트레이 ----------
 // 작업 영역 전체를 덮는 투명 클릭 통과 레이어 — 펫을 화면 어디로든 옮길 수 있다
+// 드래그로 다른 디스플레이에 진입하면 레이어가 그 디스플레이로 점프한다
+let currentDisplayId = null;
+
+function moveToDisplay(disp, cursorAbs) {
+  const wa = disp.workArea;
+  win.setBounds({ x: wa.x, y: wa.y, width: wa.width, height: wa.height });
+  currentDisplayId = disp.id;
+  writeConfig({ displayId: disp.id });
+  if (cursorAbs) {
+    win.webContents.send('display:jumped', {
+      x: cursorAbs.x - wa.x, y: cursorAbs.y - wa.y, w: wa.width, h: wa.height
+    });
+  }
+}
+
 function createWindow() {
-  const wa = screen.getPrimaryDisplay().workArea;
+  const saved = screen.getAllDisplays().find(d => d.id === readConfig().displayId);
+  const disp = saved || screen.getPrimaryDisplay();
+  currentDisplayId = disp.id;
+  const wa = disp.workArea;
   win = new BrowserWindow({
     width: wa.width,
     height: wa.height,
@@ -91,6 +109,14 @@ ipcMain.on('mouse:interactive', (_e, interactive) => {
   else win.setIgnoreMouseEvents(true, { forward: true });
 });
 ipcMain.on('notify', (_e, { title, body }) => notify(title, body));
+ipcMain.on('drag:at', (_e, { x, y }) => {
+  // 드래그 중 커서의 절대 좌표로 디스플레이 이탈 감지
+  if (!win) return;
+  const b = win.getBounds();
+  const abs = { x: Math.round(b.x + x), y: Math.round(b.y + y) };
+  const disp = screen.getDisplayNearestPoint(abs);
+  if (disp.id !== currentDisplayId) moveToDisplay(disp, abs);
+});
 ipcMain.on('app:quit', () => app.quit());
 
 app.whenReady().then(() => {

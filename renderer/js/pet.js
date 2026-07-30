@@ -201,12 +201,27 @@ $('#pet-body').addEventListener('mousedown', e => {
   dragOffY = (window.innerHeight - e.clientY) - S.petY;
   e.preventDefault();
 });
+let lastDragSend = 0;
 document.addEventListener('mousemove', e => {
   if (!S.dragging) return;
   const nx = Math.max(8, Math.min(window.innerWidth - petW() - 8, e.clientX - dragOffX));
   const ny = Math.max(6, Math.min(window.innerHeight - 220, (window.innerHeight - e.clientY) - dragOffY));
   if (Math.abs(nx - S.petX) > 4 || Math.abs(ny - S.petY) > 4) dragMoved = true;
   S.petX = nx; S.petY = ny;
+  // 다른 디스플레이로 넘어갔는지 메인에서 판정 (10Hz)
+  if (Date.now() - lastDragSend > 100) {
+    lastDragSend = Date.now();
+    api.dragAt(e.clientX, e.clientY);
+  }
+});
+
+// 디스플레이 점프: 새 작업영역 기준으로 펫·드래그 좌표 재보정
+api.onDisplayJump(p => {
+  S.petX = Math.max(8, Math.min(p.w - petW() - 8, p.x - petW() / 2));
+  S.petY = Math.max(6, Math.min(p.h - 220, p.h - p.y - petH() / 2));
+  dragOffX = p.x - S.petX;
+  dragOffY = (p.h - p.y) - S.petY;
+  behaviorTick();
 });
 document.addEventListener('mouseup', async () => {
   if (!S.dragging) return;
