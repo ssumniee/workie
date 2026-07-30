@@ -1,12 +1,14 @@
 {
   "name": "work-pet",
-  "version": "2.0.0",
-  "description": "AI 에이전트 세션을 지켜보는 데스크톱 오버레이 펫",
+  "version": "3.0.0",
+  "description": "일하는 사람의 하루를 나타내는 데스크톱 펫",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dev": "electronmon ."
   },
   "devDependencies": {
-    "electron": "^43.2.0"
+    "electron": "^43.2.0",
+    "electronmon": "^2.0.4"
   }
 }
