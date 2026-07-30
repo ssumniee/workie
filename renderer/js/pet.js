@@ -153,9 +153,6 @@ function behaviorTick() {
     panel.style.bottom = Math.max(8, Math.min(S.petY, window.innerHeight - 490)) + 'px';
   }
 
-  // 세션 개수 배지: 열일 중 + 실제 세션이 있을 때만
-  $('#badge').classList.toggle('on', S.curState === 'work' && S.snap.active.length > 0);
-
   const t = busyTier();
   document.body.className =
     'state-' + S.curState +

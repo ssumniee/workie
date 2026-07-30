@@ -16,14 +16,6 @@ body.flip #pet-body { transform: scaleX(-1); }
   opacity: 0; transition: opacity .35s; pointer-events: none;
 }
 #bubble.show { opacity: 1; }
-#hud { position: absolute; top: -4px; right: -6px; display: flex; gap: 4px; z-index: 2; pointer-events: none; }
-#badge {
-  display: none; align-items: center; justify-content: center;
-  font-size: 10px; font-weight: 700; color: #fff;
-  min-width: 20px; height: 19px; border-radius: 10px; padding: 0 6px;
-  background: #4a7dff; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-}
-#badge.on { display: flex; }
 /* 목표 진행 바: 펫 발밑의 가느다란 바 */
 #goal-dots { margin-top: 4px; pointer-events: none; min-height: 5px; display: flex; justify-content: center; }
 #goal-dots .bar {

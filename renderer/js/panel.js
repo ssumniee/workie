@@ -174,7 +174,6 @@ function renderSessions() {
     d.querySelector('.meta').textContent = `${fmtTime(r.at)} · ${fmtDur(r.durationMs)}`;
     rec.appendChild(d);
   });
-  $('#badge').textContent = S.snap.active.length;
 }
 
 // ---------- 감시 폴더 ----------
