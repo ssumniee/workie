@@ -17,17 +17,25 @@ body.flip #pet-body { transform: scaleX(-1); }
 }
 #bubble.show { opacity: 1; }
 #hud { position: absolute; top: -4px; right: -6px; display: flex; gap: 4px; z-index: 2; pointer-events: none; }
-#badge, #goalpill {
+#badge {
   display: none; align-items: center; justify-content: center;
   font-size: 10px; font-weight: 700; color: #fff;
   min-width: 20px; height: 19px; border-radius: 10px; padding: 0 6px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  background: #4a7dff; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
 }
-#badge { background: #4a7dff; }
-#goalpill { background: #7a6af0; }
-#goalpill.done { background: #2eb872; }
-body.state-work #badge { display: flex; }
-#goalpill.on { display: flex; }
+#badge.on { display: flex; }
+/* 목표 점: 펫 발밑, 목표 하나당 점 하나 (달성 시 초록) */
+#goal-dots {
+  display: flex; justify-content: center; gap: 5px;
+  margin-top: 3px; pointer-events: none; min-height: 7px;
+}
+#goal-dots .dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: rgba(255,255,255,0.22);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  transition: background .3s, transform .3s;
+}
+#goal-dots .dot.done { background: #2eb872; transform: scale(1.15); }
 #zzz-ov {
   position: absolute; top: -6px; left: 72%; font-size: 15px; font-weight: 700; color: #8aa;
   display: none; animation: floatz 3s infinite; pointer-events: none;
@@ -87,11 +95,11 @@ body.state-nap .body-fill { fill: #e6b877; }
   display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
 }
 .toast {
-  background: rgba(28,28,32,0.95); color: #eee;
-  border: 1px solid rgba(255,255,255,0.14); border-left: 3px solid #ffc75f;
-  border-radius: 12px; padding: 10px 14px; font-size: 12.5px; line-height: 1.45;
+  background: rgba(34,34,40,0.96); color: #eee;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px; padding: 11px 15px; font-size: 12.5px; line-height: 1.45;
   max-width: 320px; cursor: pointer;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
   opacity: 0; transform: translateX(16px); transition: opacity .3s, transform .3s;
 }
 .toast.in { opacity: 1; transform: translateX(0); }
@@ -132,7 +140,7 @@ body.panel-open #panel { display: block; }
   background: rgba(255,255,255,0.06); border-radius: 10px;
   padding: 8px 10px; margin-bottom: 5px; font-size: 12px;
 }
-.item .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .label { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item .meta { color: #9a9aa5; font-size: 11px; flex-shrink: 0; }
 .item.working { border-left: 3px solid #6bffa0; }
 .item.done { border-left: 3px solid #ffc75f; }
@@ -141,7 +149,15 @@ body.panel-open #panel { display: block; }
 .item.pet-pick.selected { border-left: 3px solid #4a7dff; }
 .empty { font-size: 12px; color: #6a6a75; padding: 4px 2px; }
 
-.app-icon { width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0; }
+.app-icon {
+  width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.app-icon.placeholder {
+  background: rgba(255,255,255,0.12); color: #cfcfd8;
+  font-size: 11px; font-weight: 700;
+}
+.cpu-meta { width: 42px; text-align: right; flex-shrink: 0; }
 .cpu-bar { height: 4px; border-radius: 2px; background: #4a7dff; min-width: 4px; }
 
 .goal { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }

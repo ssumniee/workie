@@ -4,7 +4,33 @@ const { execFile } = require('child_process');
 const path = require('path');
 const os = require('os');
 
+const fs = require('fs');
 const iconCache = new Map();
+
+function exec(cmd, args) {
+  return new Promise(res => execFile(cmd, args, { timeout: 4000 }, (e, out) => res(e ? null : out)));
+}
+
+// 폴백: 번들의 .icns를 sips로 png 변환 (캐시)
+async function icnsIcon(name, bundlePath) {
+  try {
+    const iconDir = path.join(app.getPath('userData'), 'icons');
+    fs.mkdirSync(iconDir, { recursive: true });
+    const out = path.join(iconDir, name.replace(/[^\w.-]/g, '_') + '.png');
+    if (!fs.existsSync(out)) {
+      let iconFile = await exec('defaults', ['read', path.join(bundlePath, 'Contents', 'Info'), 'CFBundleIconFile']);
+      iconFile = (iconFile || '').trim();
+      if (!iconFile) return null;
+      if (!iconFile.endsWith('.icns')) iconFile += '.icns';
+      const icns = path.join(bundlePath, 'Contents', 'Resources', iconFile);
+      if (!fs.existsSync(icns)) return null;
+      await exec('sips', ['-z', '64', '64', '-s', 'format', 'png', icns, '--out', out]);
+      if (!fs.existsSync(out)) return null;
+    }
+    return 'data:image/png;base64,' + fs.readFileSync(out).toString('base64');
+  } catch { return null; }
+}
+
 async function appIcon(name, bundlePath) {
   if (iconCache.has(name)) return iconCache.get(name);
   let url = null;
@@ -12,6 +38,7 @@ async function appIcon(name, bundlePath) {
     const img = await app.getFileIcon(bundlePath, { size: 'normal' });
     if (!img.isEmpty()) url = img.resize({ width: 40, height: 40 }).toDataURL();
   } catch { }
+  if (!url) url = await icnsIcon(name, bundlePath);
   iconCache.set(name, url);
   return url;
 }

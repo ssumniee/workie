@@ -77,10 +77,15 @@ function renderGoals() {
 
   const s = S.cfg.streak || 0;
   $('#streak').textContent = s > 0 ? `🔥 ${s}일 연속 목표 달성 중` : '';
-  const { done, total } = goalProgress();
-  const pill = $('#goalpill');
-  pill.className = (total ? 'on' : '') + (total && done === total ? ' done' : '');
-  pill.textContent = total ? `🎯 ${done}/${total}` : '';
+
+  // 펫 발밑 목표 점
+  const dots = $('#goal-dots');
+  dots.innerHTML = '';
+  (S.cfg.goals?.items || []).filter(g => g.text.trim()).forEach(g => {
+    const d = document.createElement('span');
+    d.className = 'dot' + (g.done ? ' done' : '');
+    dots.appendChild(d);
+  });
 }
 
 function onGoalChange() {
@@ -113,10 +118,14 @@ async function loadApps() {
   apps.forEach(a => {
     const d = document.createElement('div');
     d.className = 'item clickable';
+    let ic;
     if (a.icon) {
-      const ic = document.createElement('img');
+      ic = document.createElement('img');
       ic.className = 'app-icon'; ic.src = a.icon;
-      d.appendChild(ic);
+    } else {
+      ic = document.createElement('span');
+      ic.className = 'app-icon placeholder';
+      ic.textContent = a.name[0] || '?';
     }
     const l = document.createElement('span');
     l.className = 'label'; l.textContent = a.name;
@@ -124,8 +133,8 @@ async function loadApps() {
     bar.className = 'cpu-bar';
     bar.style.width = Math.max(4, (a.cpu / maxCpu) * 50) + 'px';
     const m = document.createElement('span');
-    m.className = 'meta'; m.textContent = a.cpu + '%';
-    d.append(l, bar, m);
+    m.className = 'meta cpu-meta'; m.textContent = a.cpu + '%';
+    d.append(ic, l, bar, m);
     d.onclick = () => api.focusApp(a.name);
     box.appendChild(d);
   });
