@@ -140,7 +140,11 @@ body.panel-open #panel { display: block; }
 .item.done { border-left: 3px solid color-mix(in srgb, var(--accent) 55%, #888); }
 .item.clickable { cursor: pointer; }
 .item.clickable:hover { background: rgba(255,255,255,0.12); }
-.item.pet-pick.selected { border-left: 3px solid var(--accent); }
+.item.pet-pick { border: 1.5px solid transparent; } /* 선택 시 레이아웃 안 흔들리게 */
+.item.pet-pick.selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, rgba(255,255,255,0.04));
+}
 .empty { font-size: 12px; color: #6a6a75; padding: 4px 2px; }
 
 .app-icon {

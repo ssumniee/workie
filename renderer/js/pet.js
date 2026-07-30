@@ -136,16 +136,23 @@ async function selectPet(pet) {
   }
   const dataUrl = await api.petData(pet.id); // data URL이면 캔버스 픽셀 분석 가능
   const img = new Image();
-  img.onload = async () => {
-    S.sheet = img;
-    S.cfg = await api.setConfig({ petId: pet.id });
-    restartSpriteLoop();
-    behaviorTick();
+  try {
+    await new Promise((res, rej) => {
+      img.onload = res;
+      img.onerror = rej;
+      img.src = dataUrl || pet.sheetUrl;
+    });
+  } catch {
+    S.sheet = null;
     extractAccent();
-    updatePetIcon();
-  };
-  img.onerror = () => { S.sheet = null; extractAccent(); };
-  img.src = dataUrl || pet.sheetUrl;
+    return;
+  }
+  S.sheet = img;
+  S.cfg = await api.setConfig({ petId: pet.id }); // 저장까지 끝난 뒤 반환 → 목록 하이라이트 정확
+  restartSpriteLoop();
+  behaviorTick();
+  extractAccent();
+  updatePetIcon();
 }
 
 // ---------- 행동 머신 ----------
