@@ -1,0 +1,12 @@
+{
+  "name": "work-pet",
+  "version": "2.0.0",
+  "description": "AI 에이전트 세션을 지켜보는 데스크톱 오버레이 펫",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^31.0.0"
+  }
+}
