@@ -78,14 +78,19 @@ function renderGoals() {
   const s = S.cfg.streak || 0;
   $('#streak').textContent = s > 0 ? `🔥 ${s}일 연속 목표 달성 중` : '';
 
-  // 펫 발밑 목표 점
+  // 펫 발밑 목표 진행 바
+  const { done, total } = goalProgress();
   const dots = $('#goal-dots');
   dots.innerHTML = '';
-  (S.cfg.goals?.items || []).filter(g => g.text.trim()).forEach(g => {
-    const d = document.createElement('span');
-    d.className = 'dot' + (g.done ? ' done' : '');
-    dots.appendChild(d);
-  });
+  if (total > 0) {
+    const bar = document.createElement('span');
+    bar.className = 'bar';
+    const fill = document.createElement('span');
+    fill.className = 'fill';
+    fill.style.width = Math.round(done / total * 100) + '%';
+    bar.appendChild(fill);
+    dots.appendChild(bar);
+  }
 }
 
 function onGoalChange() {
