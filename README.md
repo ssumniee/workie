@@ -44,8 +44,7 @@ Codex 펫 표준 포맷(`pet.json` + `spritesheet.webp`, 1536×1872 아틀라스
 
 ```bash
 cd ~/ssumniee/work-pet
-npm install
-npm start
+npm install && npm start     # 또는 pnpm / yarn / bun 아무거나
 ```
 
 Node.js 18+ 필요. 화면 오른쪽 아래에 펫이 나타납니다.
@@ -59,6 +58,6 @@ Node.js 18+ 필요. 화면 오른쪽 아래에 펫이 나타납니다.
 ## 앱으로 패키징 (선택)
 
 ```bash
-npm install --save-dev electron-builder
+npm install --save-dev electron-builder   # 사용하는 매니저로 devDependency 추가
 npx electron-builder --mac
 ```
