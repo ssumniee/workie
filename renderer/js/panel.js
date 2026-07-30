@@ -94,6 +94,7 @@ function onGoalChange() {
     if (S.cfg.celebrated !== todayStr()) {
       S.cfg.celebrated = todayStr();
       S.celebrateUntil = Date.now() + 10 * 1000;
+      showToast(`🎉 오늘 목표 ${total}개 모두 달성!`);
       api.notify('오늘 목표 달성 🎉', `${total}개 목표를 모두 완료했어요!`);
     }
   }

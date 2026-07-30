@@ -81,6 +81,21 @@ body.state-nap .body-fill { fill: #e6b877; }
 #sparkles circle:nth-child(3) { animation-delay: .8s; }
 @keyframes tw { 0%,100% { opacity: 0; } 50% { opacity: 1; } }
 
+/* ---------- toast ---------- */
+#toasts {
+  position: absolute; top: 14px; right: 16px; z-index: 10;
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
+}
+.toast {
+  background: rgba(28,28,32,0.95); color: #eee;
+  border: 1px solid rgba(255,255,255,0.14); border-left: 3px solid #ffc75f;
+  border-radius: 12px; padding: 10px 14px; font-size: 12.5px; line-height: 1.45;
+  max-width: 320px; cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+  opacity: 0; transform: translateX(16px); transition: opacity .3s, transform .3s;
+}
+.toast.in { opacity: 1; transform: translateX(0); }
+
 /* ---------- panel ---------- */
 #panel {
   position: absolute; width: 320px; max-height: 480px;

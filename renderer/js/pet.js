@@ -178,12 +178,21 @@ function hideBubble() { clearTimeout(bubbleTimer); $('#bubble').classList.remove
 function updateBubbleForState() {
   if (Date.now() < S.celebrateUntil) {
     showBubble('오늘 목표 전부 달성! 최고예요 🎉', 0);
-  } else if (S.curState === 'work' && S.snap.active.length) {
-    const n = S.snap.active.length;
-    showBubble(n === 1 ? `${S.snap.active[0].label} 작업을 지켜보는 중` : `세션 ${n}개 동시 진행 중!`, 6000);
   } else {
     hideBubble();
   }
+}
+
+// ---------- 토스트 알림 (화면 우상단, 항상 표시 보장) ----------
+function showToast(text, ms = 8000) {
+  const box = $('#toasts');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = text;
+  t.onclick = () => t.remove();
+  box.appendChild(t);
+  requestAnimationFrame(() => t.classList.add('in'));
+  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 350); }, ms);
 }
 
 // ---------- 마우스: 클릭 통과 제어 ----------

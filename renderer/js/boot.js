@@ -16,8 +16,9 @@ api.onSessions(s => {
   updateBubbleForState();
 });
 
-// 답변 도착: 네이티브 알림(main에서 펫 아이콘과 함께 발송) + 잠깐 신나는 점프
-api.onDone(() => {
+// 답변 도착: 토스트 + 네이티브 알림(가능한 경우) + 잠깐 신나는 점프
+api.onDone(done => {
+  showToast(`🔔 ${done.label} 답변 도착 · ${fmtDur(done.durationMs)} 작업`);
   S.alertUntil = Date.now() + 10 * 1000;
   behaviorTick();
 });
