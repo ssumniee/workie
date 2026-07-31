@@ -447,6 +447,8 @@ function renderCalSettings() {
 $('#cal-on').addEventListener('change', async e => {
   S.cfg = await api.setConfig({ calendarOn: e.target.checked });
   renderCalSettings();
+  // 켜자마자 피커로 — 진입하면서 권한 프롬프트가 바로 뜨고, 허용 직후 고를 수 있다
+  if (e.target.checked) showCalPicker(true);
 });
 
 // 캘린더 피커: 설정 ↔ 피커 전환. 여러 개를 연달아 추가할 수 있게 열려 있는다.
