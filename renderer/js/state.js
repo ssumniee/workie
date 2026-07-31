@@ -2,7 +2,7 @@
 const S = {
   cfg: {},
   snap: { active: [], recent: [], roots: [] },
-  cal: { events: [], denied: false },  // 오늘 일정 (메인 프로세스가 5분마다 갱신)
+  cal: { events: [], status: null },   // 오늘 일정 + 권한 상태 (메인이 5분마다 갱신, status 3 = 허용)
   pets: [],
   sheet: null,          // 로드된 스프라이트시트 Image (null = 내장 고양이)
   panelOpen: false,

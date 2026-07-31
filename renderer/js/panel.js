@@ -170,16 +170,44 @@ function onGoalChange() {
 }
 
 // ---------- 오늘 일정 ----------
+// 상태별 분기: 권한 전 → 안내+연동하기 / 캘린더 미연결 → 안내 / 일정 없음 → 안내 / 있음 → 목록
 function renderCal() {
   const sec = $('#cal-sec');
-  sec.hidden = !S.cfg.calendarOn;
+  const status = S.cal.status;
+  if (status === null) { sec.hidden = true; return; } // 아직 조회 전 — 곧 push로 갱신됨
+  // 권한까지 받고 연동을 껐다면 의도한 off — 숨긴다. 연동 전이면 온보딩을 보여준다.
+  sec.hidden = !S.cfg.calendarOn && status === 3;
   if (sec.hidden) return;
   const box = $('#cal-list');
   box.innerHTML = '';
-  if (S.cal.denied) {
-    box.innerHTML = '<div class="empty">캘린더 접근이 거부됐어요. 시스템 설정 → 개인정보 보호 및 보안 → 캘린더에서 허용해주세요</div>';
+
+  if (status !== 3) { // 권한 허용 전 (미결정·거부)
+    const e = document.createElement('div');
+    e.className = 'empty';
+    e.textContent = status === 0
+      ? '캘린더를 연동하면 오늘 일정이 여기 보여요'
+      : '캘린더 접근이 거부돼 있어요 — 시스템 설정에서 허용해주세요';
+    const btn = document.createElement('button');
+    btn.className = 'add-goal';
+    btn.textContent = '연동하기';
+    btn.onclick = async () => {
+      if (!S.cfg.calendarOn) S.cfg = await api.setConfig({ calendarOn: true });
+      if (status !== 0) { api.openCalendarPrivacy(); return; }
+      btn.disabled = true;
+      btn.textContent = '권한 요청 중…';
+      await api.listCalendars(); // 프롬프트 트리거 — 끝나면 메인이 status를 push
+      S.cal = await api.getCalendar();
+      renderCal();
+    };
+    box.append(e, btn);
     return;
   }
+
+  if (!(S.cfg.calendars || []).length) {
+    box.innerHTML = '<div class="empty">연결된 캘린더가 없어요 — 설정 → 캘린더에서 추가해주세요</div>';
+    return;
+  }
+
   const now = Date.now();
   const evs = S.cal.events.filter(ev => ev.allDay || ev.end > now); // 끝난 일정은 숨김
   if (!evs.length) {

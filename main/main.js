@@ -118,18 +118,22 @@ function startTracker() {
 }
 
 // ---------- 캘린더 ----------
-// 오늘 일정을 주기 조회해서 렌더러에 밀어준다 (연동 꺼져 있으면 빈 목록)
-let calCache = { events: [], denied: false };
+// 오늘 일정 + 권한 상태를 주기 조회해서 렌더러에 밀어준다.
+// status: 0 미결정 · 2 거부 · 3 허용 (null = 아직 조회 전)
+let calCache = { events: [], status: null };
 let calFetching = false;
 
 async function refreshCalendar() {
-  const cfg = readConfig();
-  const ids = (cfg.calendars || []).map(c => c.id);
-  if (!cfg.calendarOn || !ids.length) { calCache = { events: [], denied: false }; return pushCalendar(); }
   if (calFetching) return;
   calFetching = true;
-  try { calCache = await todayEvents(ids); }
-  finally { calFetching = false; }
+  try {
+    const cfg = readConfig();
+    const status = await authStatus();
+    const ids = (cfg.calendars || []).map(c => c.id);
+    calCache = (cfg.calendarOn && status === 3 && ids.length)
+      ? { ...await todayEvents(ids), status }
+      : { events: [], status };
+  } finally { calFetching = false; }
   pushCalendar();
 }
 
@@ -145,7 +149,11 @@ ipcMain.handle('config:set', (_e, patch) => {
   if ('calendarOn' in patch || 'calendars' in patch) refreshCalendar();
   return { ...next, roots: getRoots() };
 });
-ipcMain.handle('calendar:list', () => listCalendars());
+ipcMain.handle('calendar:list', async () => {
+  const r = await listCalendars();
+  refreshCalendar(); // 권한 프롬프트가 여기서 뜨므로, 결과(status 변화)를 곧장 반영
+  return r;
+});
 ipcMain.handle('calendar:get', () => calCache);
 ipcMain.handle('calendar:status', () => authStatus());
 ipcMain.on('calendar:open-privacy', () =>
