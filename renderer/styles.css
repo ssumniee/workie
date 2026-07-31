@@ -180,9 +180,9 @@ body.panel-open #panel { display: block; }
 }
 .item .label { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item .meta { color: #9a9aa5; font-size: 11px; flex-shrink: 0; }
-/* 진행 중 강조 — 선택된 펫 타일과 같은 테마색 보더 + 틴트 배경,
+/* 강조(일정 진행 중·선택된 펫) — 테마색 보더 + 틴트 배경,
    '진행 중' 라벨은 스트릭(#streak)과 같은 하이라이트 색 */
-.item.working {
+.item.working, .item.selected {
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   background: color-mix(in srgb, var(--accent) 12%, rgba(255,255,255,0.04));
 }
@@ -329,25 +329,6 @@ input.setting {
 .url-add button:hover { background: rgba(255,255,255,0.18); }
 
 /* ---------- 9. 설정 화면 ---------- */
-/* 펫 선택: 타일 그리드 — 이름은 호버 툴팁으로. 목록이 길어져도 위아래를 덜 차지 */
-#pets-list { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; } /* 항상 6열이 꽉 차게 */
-#pets-list .empty { grid-column: 1 / -1; }
-.pet-tile {
-  height: 46px; border-radius: 10px;
-  background: rgba(255,255,255,0.06); border: 1px solid transparent;
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer; font-size: 24px;
-}
-.pet-tile:hover { background: rgba(255,255,255,0.12); }
-.pet-tile .pet-thumb { /* 타일에 꽉 차게 확대, 썸네일 자체 배경도 제거 */
-  width: 40px; height: 43px; background-size: 320px 390px; background-color: transparent;
-}
-.pet-tile.selected {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  background: color-mix(in srgb, var(--accent) 12%, rgba(255,255,255,0.04));
-}
-.pet-tile[data-tip]:hover::after { left: 50%; transform: translateX(-50%); } /* 타일 중앙 위 */
-
 .pet-thumb {
   width: 30px; height: 33px; flex-shrink: 0; border-radius: 6px;
   background-color: rgba(255,255,255,0.06);
@@ -388,7 +369,7 @@ button.danger:hover { background: rgba(255,80,80,0.3); }
 .btn-row label { font-size: 12px; color: #9a9aa5; display: flex; align-items: center; gap: 5px; margin-left: 2px; }
 .main-actions { margin-top: 0; }     /* 메인 화면 하단 버튼 행 */
 .view-back { margin: 0 0 16px; }     /* 설정/피커 상단 뒤로 행 */
-.pets-actions { margin-bottom: 8px; } /* 아래 크기 슬라이더와 같은 그룹이라 살짝만 띄움 */
+.slider-row .row-label { font-size: 12px; color: #9a9aa5; flex-shrink: 0; } /* '크기' 라벨 */
 .quit-row { margin-top: 16px; }
 .misc-row label { margin-left: 0; margin-right: 8px; } /* 토글 행: 왼쪽 정렬 */
 

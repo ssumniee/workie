@@ -348,7 +348,7 @@ $('#pet-body').addEventListener('mousemove', e => {
   if (rubDir !== 0) { // 방향이 꺾임 = 한 번 쓰다듬음
     rubTurns++;
     if (now < S.patUntil) {
-      S.patUntil = now + 1500; // 문지르는 동안 계속 연장
+      S.patUntil = now + 600; // 문지르는 동안 계속 연장 — 손을 멈추면 금방 끝나게 짧게
       if (now - lastHeartAt > 250) { lastHeartAt = now; spawnHearts(1); }
       if (now - lastPatLineAt > PAT_LINE_MS) { // 오래 쓰다듬으면 문구도 새로
         lastPatLineAt = now;
@@ -364,7 +364,7 @@ $('#pet-body').addEventListener('mousemove', e => {
 
 function startPat() {
   const now = Date.now();
-  S.patUntil = now + 2000;
+  S.patUntil = now + 800;
   lastPatLineAt = now;
   behaviorTick(); // 상태 전환(말풍선 정리)을 먼저 — 그 뒤에 띄우는 말풍선이 살아남게
   spawnHearts(4);

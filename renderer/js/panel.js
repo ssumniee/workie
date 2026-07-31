@@ -12,7 +12,7 @@ document.querySelectorAll('details.sec').forEach(d => {
 function showSettings(on) {
   $('#view-main').hidden = on;
   $('#view-settings').hidden = !on;
-  if (on) { renderPetsList(); renderRoots(); renderCalSettings(); }
+  if (on) { renderPetCurrent(); renderRoots(); renderCalSettings(); }
 }
 $('#open-settings').addEventListener('click', () => showSettings(true));
 $('#back-main').addEventListener('click', () => showSettings(false));
@@ -20,6 +20,7 @@ $('#back-main').addEventListener('click', () => showSettings(false));
 function panelOpenChanged() {
   if (S.panelOpen) {
     $('#view-cal-picker').hidden = true; // 피커를 연 채 패널을 닫았다 열어도 메인부터
+    $('#view-pet-picker').hidden = true;
     showPicker(false);
     showSettings(false);
     renderGoals();
@@ -511,27 +512,46 @@ function renderRoots() {
 }
 
 // ---------- 펫 선택 ----------
+// 설정엔 지금 펫 한 줄 + '고르기', 목록은 피커 화면에서 (캘린더와 같은 문법).
+// 피커에서 클릭하면 즉시 적용 — 바꿔가며 미리보고 뒤로로 돌아온다.
 async function refreshPets() {
   S.pets = await api.listPets();
   renderPetsList();
 }
 
-function renderPetsList() {
-  const box = $('#pets-list');
+function petThumb(thumbUrl) {
+  const t = document.createElement('span');
+  t.className = 'pet-thumb';
+  if (thumbUrl) t.style.backgroundImage = `url("${thumbUrl}")`;
+  else t.textContent = '👾';
+  return t;
+}
+
+function renderPetCurrent() {
+  const box = $('#pet-current');
   box.innerHTML = '';
-  // 타일 그리드 — 이름은 호버 툴팁으로 (목록이 길어져도 위아래를 덜 차지)
+  const cur = S.cfg.petId && S.pets.find(p => p.id === S.cfg.petId);
+  const row = document.createElement('div');
+  row.className = 'item';
+  const l = document.createElement('span');
+  l.className = 'label'; l.textContent = cur ? cur.displayName : '워키 (내장)';
+  const pick = document.createElement('button');
+  pick.textContent = '고르기';
+  pick.onclick = () => showPetPicker(true);
+  row.append(petThumb(cur && cur.sheetUrl), l, pick);
+  box.appendChild(row);
+}
+
+function renderPetsList() {
+  const box = $('#pet-picker-list');
+  box.innerHTML = '';
   const mk = (label, pet, thumbUrl) => {
     const d = document.createElement('div');
-    d.className = 'pet-tile' + ((pet ? S.cfg.petId === pet.id : !S.cfg.petId) ? ' selected' : '');
-    d.dataset.tip = label;
-    if (thumbUrl) {
-      const t = document.createElement('span');
-      t.className = 'pet-thumb';
-      t.style.backgroundImage = `url("${thumbUrl}")`;
-      d.appendChild(t);
-    } else {
-      d.textContent = '👾';
-    }
+    d.className = 'item clickable' + ((pet ? S.cfg.petId === pet.id : !S.cfg.petId) ? ' selected' : '');
+    const l = document.createElement('span');
+    l.className = 'label'; l.textContent = label;
+    if (pet && pet.description) l.title = pet.description;
+    d.append(petThumb(thumbUrl), l);
     d.onclick = () => selectPet(pet).then(renderPetsList);
     return d;
   };
@@ -544,6 +564,15 @@ function renderPetsList() {
     box.appendChild(e);
   }
 }
+
+function showPetPicker(on) {
+  $('#view-settings').hidden = on;
+  $('#view-pet-picker').hidden = !on;
+  if (on) refreshPets();
+  else renderPetCurrent();
+}
+
+$('#pet-picker-back').addEventListener('click', () => showPetPicker(false));
 
 // ---------- 설정 컨트롤 ----------
 $('#pet-scale').addEventListener('input', async e => {
