@@ -31,43 +31,47 @@ function panelOpenChanged() {
 
 // ---------- 공통: 드래그 정렬 ----------
 // 행 왼쪽의 ⠿ 핸들을 잡아 끌면 순서가 바뀐다. 행에는 data-i(원래 인덱스)가 필요.
-// 컨테이너는 한 번만 배선(innerHTML을 비워도 컨테이너 자체 리스너는 유지됨).
+// HTML5 DnD는 클릭 통과 오버레이 창에서 동작이 불안정해 포인터 이벤트로 직접 구현.
 function makeSortable(box, onReorder) {
-  if (box.dataset.sortable) return;
-  box.dataset.sortable = '1';
-  box.addEventListener('dragover', e => {
-    const drag = box.querySelector('.dragging');
-    if (!drag) return;
-    e.preventDefault();
-    const rows = [...box.querySelectorAll('[data-i]:not(.dragging)')];
-    const next = rows.find(r => e.clientY < r.getBoundingClientRect().top + r.offsetHeight / 2);
-    if (next) box.insertBefore(drag, next);
-    else if (rows.length) box.insertBefore(drag, rows[rows.length - 1].nextSibling);
-  });
-  box.addEventListener('drop', e => e.preventDefault());
   box._onReorder = onReorder;
 }
 
-// 핸들 요소를 만들어 행에 드래그 동작을 붙인다 (draggable은 핸들을 잡았을 때만 켜짐 —
-// 행 안의 텍스트 입력 드래그 선택과 충돌하지 않게)
 function attachDragHandle(row, box) {
   const h = document.createElement('span');
   h.className = 'drag-handle';
   h.textContent = '⠿';
-  h.addEventListener('mousedown', () => { row.draggable = true; });
   h.addEventListener('click', e => e.stopPropagation()); // 잡기만 한 경우 행 클릭(포커스 이동)으로 번지지 않게
-  row.addEventListener('dragstart', e => {
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', ''); // 없으면 일부 환경에서 드래그가 시작되지 않음
+  h.addEventListener('mousedown', e => {
+    e.preventDefault(); // 행 안 텍스트 입력의 포커스·선택을 뺏지 않게
+    e.stopPropagation();
+    const rows = () => [...box.querySelectorAll('[data-i]')];
     row.classList.add('dragging');
     api.setInteractive(true); // 커서가 패널 히트 영역을 살짝 벗어나도 드래그 유지
-  });
-  row.addEventListener('dragend', () => {
-    row.classList.remove('dragging');
-    row.draggable = false;
-    api.setInteractive(false);
-    const order = [...box.querySelectorAll('[data-i]')].map(r => +r.dataset.i);
-    if (order.some((v, idx) => v !== idx)) box._onReorder(order);
+    let moved = false;
+    const onMove = ev => {
+      moved = true;
+      const others = rows().filter(r => r !== row);
+      const next = others.find(r => ev.clientY < r.getBoundingClientRect().top + r.offsetHeight / 2);
+      if (next) box.insertBefore(row, next);
+      else if (others.length) box.insertBefore(row, others[others.length - 1].nextSibling);
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      row.classList.remove('dragging');
+      api.setInteractive(false);
+      // mouseup 직후 행에 뜨는 click(바로가기면 포커스 이동)을 한 번 삼킨다
+      // click은 mouseup과 같은 태스크에서 오므로, 안 왔으면 타이머가 리스너를 걷어간다
+      if (moved) {
+        const swallow = ev => ev.stopPropagation();
+        box.addEventListener('click', swallow, { capture: true, once: true });
+        setTimeout(() => box.removeEventListener('click', swallow, { capture: true }), 0);
+      }
+      const order = rows().map(r => +r.dataset.i);
+      if (order.some((v, idx) => v !== idx)) box._onReorder(order);
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
   });
   return h;
 }
@@ -157,7 +161,6 @@ function onGoalChange() {
     if (S.cfg.celebrated !== todayStr()) {
       S.cfg.celebrated = todayStr();
       S.celebrateUntil = Date.now() + 10 * 1000;
-      showToast(`🎉 오늘 목표 ${total}개 모두 달성!`);
       api.notify('오늘 목표 달성 🎉', `${total}개 목표를 모두 완료했어요!`);
     }
   }
@@ -592,8 +595,8 @@ $('#notify').addEventListener('change', async e => { S.cfg = await api.setConfig
 $('#swap-run').addEventListener('change', async e => { S.cfg = await api.setConfig({ swapRun: e.target.checked }); });
 $('#track-activity').addEventListener('change', async e => { S.cfg = await api.setConfig({ trackActivity: e.target.checked }); });
 $('#quit').addEventListener('click', () => api.quit());
-$('#toast-test').addEventListener('click', () => {
-  showToast('🔔 workie 답변 도착 · 1분 32초 작업');
+$('#notify-test').addEventListener('click', () => {
+  api.notify('답변 도착 🔔', 'workie — 1분 32초 작업 완료');
   S.alertUntil = Date.now() + 5 * 1000; // 펫 반응도 함께 미리보기
   behaviorTick();
 });
