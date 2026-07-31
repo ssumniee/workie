@@ -318,8 +318,9 @@ function sendHitRegions() {
 }
 
 // ---------- 쓰담쓰담: 펫 위에서 마우스를 좌우로 문지르면 좋아한다 ----------
+// 문지르는 동안엔 계속 이어진다 — 왕복할 때마다 반응 시간이 연장되고 하트가 나온다.
 const PAT_LINES = ['헤헤, 간지러워요 😊', '쓰담쓰담 최고예요 💜', '기분 좋아요~', '한 번만 더요!'];
-let rubDir = 0, rubTurns = 0, rubLastX = 0, rubLastT = 0, patCooldownUntil = 0;
+let rubDir = 0, rubTurns = 0, rubLastX = 0, rubLastT = 0, lastHeartAt = 0;
 
 $('#pet-body').addEventListener('mousemove', e => {
   if (S.dragging) return;
@@ -330,35 +331,39 @@ $('#pet-body').addEventListener('mousemove', e => {
   rubLastX = e.clientX;
   if (Math.abs(dx) < 3) return;
   const dir = Math.sign(dx);
-  if (dir !== rubDir) {
-    if (rubDir !== 0) rubTurns++;
-    rubDir = dir;
+  if (dir === rubDir) return;
+  if (rubDir !== 0) { // 방향이 꺾임 = 한 번 쓰다듬음
+    rubTurns++;
+    if (now < S.patUntil) {
+      S.patUntil = now + 1500; // 문지르는 동안 계속 연장
+      if (now - lastHeartAt > 250) { lastHeartAt = now; spawnHearts(1); }
+    } else if (rubTurns >= 4) { // 좌우 두 번 왕복이면 쓰담쓰담 시작
+      rubTurns = 0;
+      startPat();
+    }
   }
-  if (rubTurns >= 4 && now > patCooldownUntil) { // 좌우 두 번 왕복이면 쓰담쓰담으로 판정
-    rubTurns = 0;
-    patCooldownUntil = now + 8000;
-    startPat();
-  }
+  rubDir = dir;
 });
 
 function startPat() {
-  S.patUntil = Date.now() + 3000;
+  S.patUntil = Date.now() + 2000;
   behaviorTick(); // 상태 전환(말풍선 정리)을 먼저 — 그 뒤에 띄우는 말풍선이 살아남게
-  spawnHearts();
+  spawnHearts(4);
   showBubble(PAT_LINES[Math.floor(Math.random() * PAT_LINES.length)], 3000);
 }
 
-function spawnHearts() {
+const HEART_CHARS = ['💗', '💜', '💛'];
+function spawnHearts(n) {
   const body = $('#pet-body');
-  ['💗', '💜', '💛', '💗', '💜'].forEach((ch, i) => {
+  for (let i = 0; i < n; i++) {
     const h = document.createElement('span');
     h.className = 'heart';
-    h.textContent = ch;
+    h.textContent = HEART_CHARS[Math.floor(Math.random() * HEART_CHARS.length)];
     h.style.left = rand(12, 76) + '%';
     h.style.animationDelay = (i * 0.16) + 's';
     body.appendChild(h);
     setTimeout(() => h.remove(), 1700 + i * 160);
-  });
+  }
 }
 
 // ---------- 드래그 & 클릭 ----------
