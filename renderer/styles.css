@@ -389,7 +389,7 @@ button.danger:hover { background: rgba(255,80,80,0.3); }
 .btn-row label { font-size: 12px; color: #9a9aa5; display: flex; align-items: center; gap: 5px; margin-left: 2px; }
 .main-actions { margin-top: 0; }     /* 메인 화면 하단 버튼 행 */
 .view-back { margin: 0 0 16px; }     /* 설정/피커 상단 뒤로 행 */
-.pets-actions { margin-bottom: 2px; }
+.pets-actions { margin-bottom: 8px; } /* 아래 크기 슬라이더와 같은 그룹이라 살짝만 띄움 */
 .quit-row { margin-top: 16px; }
 .misc-row label { margin-left: 0; margin-right: 8px; } /* 토글 행: 왼쪽 정렬 */
 
