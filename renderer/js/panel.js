@@ -187,8 +187,9 @@ function renderCal() {
   }
   for (const ev of evs) {
     const ing = !ev.allDay && ev.start <= now;
+    const soon = !ev.allDay && !ing && ev.start - now <= 10 * 60 * 1000; // 임박(10분 전부터)
     const d = document.createElement('div');
-    d.className = 'item' + (ing ? ' working' : '');
+    d.className = 'item' + (ing || soon ? ' working' : '');
     const time = document.createElement('span');
     time.className = 'meta cal-time';
     time.textContent = ev.allDay ? '종일' : fmtTime(ev.start);
@@ -196,9 +197,10 @@ function renderCal() {
     l.className = 'label'; l.textContent = ev.title;
     l.title = `${ev.title} · ${ev.cal}`;
     d.append(time, l);
-    if (ing) {
+    if (ing || soon) {
       const m = document.createElement('span');
-      m.className = 'meta ing'; m.textContent = '진행 중';
+      m.className = 'meta ing';
+      m.textContent = ing ? '진행 중' : `${Math.max(1, Math.ceil((ev.start - now) / 60000))}분 뒤`;
       d.append(m);
     }
     box.appendChild(d);

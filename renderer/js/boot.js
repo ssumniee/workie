@@ -49,6 +49,7 @@ setInterval(() => {
       api.notify('일정 임박 📅', `${min}분 뒤 · ${ev.title}`);
     }
   }
+  if (S.panelOpen) renderCal(); // 'n분 뒤' 카운트다운·진행 중 표시 갱신
 }, 30 * 1000);
 
 // ---------- 말풍선 주기 작업 ----------
