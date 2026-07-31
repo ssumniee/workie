@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('api', {
   listTargets: () => ipcRenderer.invoke('targets:list'),
   focusTarget: fav => ipcRenderer.send('targets:focus', fav),
   setInteractive: v => ipcRenderer.send('mouse:interactive', v),
+  sendHitRegions: regions => ipcRenderer.send('hit:regions', regions),
   dragAt: (x, y) => ipcRenderer.send('drag:at', { x, y }),
   onDisplayJump: cb => ipcRenderer.on('display:jumped', (_e, p) => cb(p)),
   notify: (title, body) => ipcRenderer.send('notify', { title, body }),

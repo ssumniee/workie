@@ -250,6 +250,8 @@ function behaviorTick() {
     (t >= 3 ? ' busy-3' : t === 2 ? ' busy-2' : '');
 
   if (prev !== S.curState) { restartSpriteLoop(); updateBubbleForState(); }
+
+  sendHitRegions(); // 클릭 가능 영역 갱신 (변경 시에만 전송)
 }
 
 // ---------- 말풍선 ----------
@@ -284,11 +286,29 @@ function showToast(text, ms = 8000) {
 }
 
 // ---------- 마우스: 클릭 통과 제어 ----------
-let interactive = false;
-document.addEventListener('mousemove', e => {
-  const hit = !!e.target.closest?.('.hit') || S.dragging;
-  if (hit !== interactive) { interactive = hit; api.setInteractive(hit); }
-});
+// 클릭 가능 영역(펫·패널·토스트)의 창 좌표를 메인에 보내고,
+// 메인이 커서 폴링으로 창의 클릭 통과를 전환한다. (forward 모드는 타 앱 드래그&드롭을 방해)
+let lastRegionsJson = '';
+function sendHitRegions() {
+  const regions = [];
+  const pad = 8;
+  const p = $('#pet-wrap').getBoundingClientRect();
+  regions.push({ x: p.x - pad, y: p.y - pad, w: p.width + pad * 2, h: p.height + pad * 2 });
+  if (S.panelOpen) {
+    const b = $('#panel').getBoundingClientRect();
+    regions.push({ x: b.x, y: b.y, w: b.width, h: b.height });
+  }
+  const t = $('#toasts');
+  if (t.childElementCount) {
+    const b = t.getBoundingClientRect();
+    regions.push({ x: b.x - pad, y: b.y - pad, w: b.width + pad * 2, h: b.height + pad * 2 });
+  }
+  const json = JSON.stringify(regions);
+  if (json !== lastRegionsJson) {
+    lastRegionsJson = json;
+    api.sendHitRegions(regions);
+  }
+}
 
 // ---------- 드래그 & 클릭 ----------
 let dragMoved = false, dragOffX = 0, dragOffY = 0;
@@ -296,6 +316,7 @@ $('#pet-body').addEventListener('mousedown', e => {
   S.dragging = true; dragMoved = false;
   dragOffX = e.clientX - S.petX;
   dragOffY = (window.innerHeight - e.clientY) - S.petY;
+  api.setInteractive(true); // 드래그 중 커서가 영역을 벗어나도 이벤트 유지
   e.preventDefault();
 });
 let lastDragSend = 0;
@@ -323,6 +344,7 @@ api.onDisplayJump(p => {
 document.addEventListener('mouseup', async () => {
   if (!S.dragging) return;
   S.dragging = false;
+  api.setInteractive(false);
   if (!dragMoved) onPetClick();
   else S.cfg = await api.setConfig({ petX: S.petX, petY: S.petY }); // 놓은 위치 기억
 });

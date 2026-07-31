@@ -62,8 +62,29 @@ function createWindow() {
   });
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  win.setIgnoreMouseEvents(true, { forward: true }); // 기본은 클릭 통과
+  // 기본은 완전 클릭 통과. forward 모드는 macOS에서 다른 앱의 드래그&드롭을
+  // 가로채는 문제가 있어 쓰지 않고, 커서 폴링(아래 hit:regions)으로 전환한다.
+  win.setIgnoreMouseEvents(true);
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+}
+
+// ---------- 클릭 통과 제어: 커서가 펫/패널/토스트 영역 안일 때만 인터랙티브 ----------
+let hitRegions = [];       // 렌더러가 보내주는 클릭 가능 영역(창 좌표)
+let forceInteractive = false; // 드래그 중 강제 유지
+let interactiveNow = false;
+
+function pollCursor() {
+  if (!win || win.isDestroyed() || !win.isVisible()) return;
+  const b = win.getBounds();
+  const p = screen.getCursorScreenPoint();
+  const x = p.x - b.x;
+  const y = p.y - b.y;
+  const inside = forceInteractive ||
+    hitRegions.some(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+  if (inside !== interactiveNow) {
+    interactiveNow = inside;
+    win.setIgnoreMouseEvents(!inside);
+  }
 }
 
 function createTray() {
@@ -105,10 +126,11 @@ ipcMain.handle('pets:open-dir', () => {
 });
 ipcMain.handle('targets:list', () => listTargets());
 ipcMain.on('targets:focus', (_e, fav) => focusTarget(fav));
+ipcMain.on('hit:regions', (_e, regions) => { hitRegions = Array.isArray(regions) ? regions : []; });
 ipcMain.on('mouse:interactive', (_e, interactive) => {
-  if (!win) return;
-  if (interactive) win.setIgnoreMouseEvents(false);
-  else win.setIgnoreMouseEvents(true, { forward: true });
+  // 펫 드래그 중에는 커서가 영역을 벗어나도 인터랙티브 유지
+  forceInteractive = !!interactive;
+  pollCursor();
 });
 ipcMain.on('notify', (_e, { title, body }) => notify(title, body));
 ipcMain.on('drag:at', (_e, { x, y }) => {
@@ -136,6 +158,8 @@ app.whenReady().then(() => {
   startActivityWatch(data => {
     if (win && !win.isDestroyed()) win.webContents.send('activity:update', data);
   });
+  // 커서 폴링으로 클릭 통과 전환 (80ms)
+  setInterval(pollCursor, 80);
 });
 
 app.on('window-all-closed', () => app.quit());

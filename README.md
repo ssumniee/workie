@@ -27,6 +27,20 @@ AI 세션·시스템 부하·하루 목표에 반응하며, 답변이 도착하�
 (시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 허용). 크롬 탭은
 최초 사용 시 뜨는 자동화(Automation) 권한만 허용하면 됩니다.
 
+## 배포 (친구에게 나눠주기)
+
+```bash
+npm install        # 처음 한 번
+npm run dist       # dist/ 아래에 dmg 생성 (Apple Silicon + Intel)
+```
+
+- 결과물: `dist/Work Pet-<버전>-arm64.dmg` (Apple Silicon), `dist/Work Pet-<버전>.dmg` (Intel)
+- 서명/공증 없이 배포하면 받은 쪽에서 처음 열 때 Gatekeeper 경고가 떠요.
+  **우클릭 → 열기**로 실행하거나, 터미널에서
+  `xattr -cr "/Applications/Work Pet.app"` 후 열면 됩니다.
+- 경고 없이 배포하려면 Apple Developer Program(연 $99) 가입 후
+  코드 서명 + 공증(notarize)이 필요해요.
+
 ## 프로젝트 구조
 
 ```

@@ -2,13 +2,37 @@
   "name": "work-pet",
   "version": "3.0.0",
   "description": "일하는 사람의 하루를 나타내는 데스크톱 펫",
+  "author": "leezy <leezy@un7qi3.co>",
+  "license": "MIT",
   "main": "main/main.js",
   "scripts": {
     "start": "electron .",
-    "dev": "electronmon ."
+    "dev": "electronmon .",
+    "dist": "electron-builder --mac"
   },
   "devDependencies": {
     "electron": "^43.2.0",
+    "electron-builder": "^25.1.8",
     "electronmon": "^2.0.4"
+  },
+  "build": {
+    "appId": "co.un7qi3.work-pet",
+    "productName": "Work Pet",
+    "files": [
+      "main/**",
+      "preload.js",
+      "renderer/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "target": [
+        { "target": "dmg", "arch": ["arm64", "x64"] }
+      ]
+    }
   }
 }

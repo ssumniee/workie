@@ -25,7 +25,8 @@ html, body { background: transparent; overflow: hidden; height: 100%; user-selec
 #pet-wrap { position: absolute; bottom: 6px; left: 40px; width: 150px; text-align: center; }
 #pet-body { position: relative; }
 body.flip #pet-body { transform: scaleX(-1); }
-.pet-el { cursor: pointer; }
+.pet-el { cursor: grab; } /* 잡을 수 있음(손바닥) → 드래그 중 주먹 */
+body.state-drag .pet-el, body.state-drag { cursor: grabbing; }
 
 #bubble {
   position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
