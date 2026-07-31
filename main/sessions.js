@@ -17,10 +17,16 @@ const home = os.homedir();
 const LABELERS = [
   {
     // Claude Code: ~/.claude/projects/-Users-me-my-project/<uuid>.jsonl
+    // 폴더명은 경로 인코딩(/·비ASCII → '-')이라 프리픽스를 벗기고 뭉개진 대시를 정리
     match: p => p.startsWith(path.join(home, '.claude', 'projects')),
     label: (root, rel) => {
       const dir = rel.split(path.sep)[0] || rel;
-      return 'Claude · ' + dir.replace(/^-Users-[^-]+-/, '').replace(/^-/, '');
+      const name = dir
+        .replace(/^-Users-[^-]+-/, '')
+        .replace(/^orca-workspaces-/, '') // Orca 워크트리 경로
+        .replace(/-{2,}/g, '-')
+        .replace(/^-+|-+$/g, '');
+      return 'Claude · ' + name;
     }
   },
   {
