@@ -241,8 +241,8 @@ body.panel-open #panel { display: block; }
 .dragging { opacity: 0.45; }
 
 /* 행 안의 ✕/✎ 아이콘 버튼 */
-.item .del, .root-row .del { background: none; border: none; color: #6a6a75; cursor: pointer; padding: 0 2px; font-size: 13px; flex-shrink: 0; }
-.item .del:hover, .root-row .del:hover { color: #ff8a8a; background: none; }
+.item .del, .root-row .del, .cal-row .del { background: none; border: none; color: #6a6a75; cursor: pointer; padding: 0 2px; font-size: 13px; flex-shrink: 0; }
+.item .del:hover, .root-row .del:hover, .cal-row .del:hover { color: #ff8a8a; background: none; }
 .goal .del { background: none; border: none; color: #6a6a75; cursor: pointer; padding: 0 2px; font-size: 14px; }
 .goal .del:hover { color: #ff8a8a; background: none; }
 
