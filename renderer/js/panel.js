@@ -443,12 +443,12 @@ async function renderCalSettings() {
       renderCalSettings();
     };
     box.appendChild(btn);
-    if (status !== 0) {
-      const e = document.createElement('div');
-      e.className = 'empty';
-      e.textContent = '캘린더 접근이 거부돼 있어요. 연동하기 → 시스템 설정에서 Workie를 허용한 뒤 이 화면을 다시 열어주세요';
-      box.appendChild(e);
-    }
+    const e = document.createElement('div');
+    e.className = 'empty';
+    e.textContent = status === 0
+      ? '캘린더를 읽을 권한이 필요해요'
+      : '접근이 거부돼 있어요 — 시스템 설정에서 허용 후 다시 열어주세요';
+    box.appendChild(e);
     return;
   }
 
