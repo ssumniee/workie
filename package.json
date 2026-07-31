@@ -8,7 +8,7 @@
   "scripts": {
     "start": "electron .",
     "dev": "electronmon .",
-    "dist": "electron-builder --mac"
+    "dist": "electron-builder --mac && cp build/설치안내.md 'dist/Workie 설치안내.md'"
   },
   "overrides": {
     "@noble/hashes": "^1.8.0"

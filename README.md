@@ -34,7 +34,8 @@ npm install        # 처음 한 번
 npm run dist       # dist/ 아래에 dmg 생성 (Apple Silicon + Intel)
 ```
 
-- 결과물: `dist/Workie-<버전>-arm64.dmg` (Apple Silicon), `dist/Workie-<버전>.dmg` (Intel)
+- 결과물: `dist/Workie-<버전>-arm64.dmg` (Apple Silicon), `dist/Workie-<버전>.dmg` (Intel),
+  `dist/Workie 설치안내.md` (친구에게 dmg와 함께 보낼 안내문 — 원본은 `build/설치안내.md`)
 - 서명/공증 없이 배포하면 받은 쪽에서 처음 열 때 Gatekeeper 경고가 떠요.
   **우클릭 → 열기**로 실행하거나, 터미널에서
   `xattr -cr "/Applications/Workie.app"` 후 열면 됩니다.
