@@ -97,7 +97,7 @@ async function listWindows() {
   if (out === null) return null; // 권한 없음 등
   return out.split('\n').map(l => l.split(SEP)).filter(f => f.length === 2)
     .map(([appName, title]) => ({ app: appName.trim(), title: title.trim() }))
-    .filter(w => w.app && w.title && w.app !== 'Electron' && w.app !== 'work-pet');
+    .filter(w => w.app && w.title && w.app !== 'Electron' && w.app !== 'Workie');
 }
 
 // 크롬 탭 목록: "창제목<SEP>URL" (크롬이 실행 중일 때만)
@@ -126,7 +126,7 @@ async function listTargets() {
     visibleAppNames(), listWindows(), listChromeTabs(), bundlePaths()
   ]);
   const apps = await Promise.all((names || [])
-    .filter(n => n !== 'Electron' && n !== 'work-pet')
+    .filter(n => n !== 'Electron' && n !== 'Workie')
     .map(async n => ({ name: n, icon: bundles.has(n) ? await appIcon(n, bundles.get(n)) : null })));
   const iconOf = name => apps.find(a => a.name === name)?.icon || null;
   return {

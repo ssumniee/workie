@@ -1,8 +1,8 @@
 {
-  "name": "work-pet",
+  "name": "workie",
   "version": "3.0.0",
   "description": "일하는 사람의 하루를 나타내는 데스크톱 펫",
-  "author": "leezy <leezy@un7qi3.co>",
+  "author": "ssumniee",
   "license": "MIT",
   "main": "main/main.js",
   "scripts": {
@@ -16,8 +16,8 @@
     "electronmon": "^2.0.4"
   },
   "build": {
-    "appId": "co.un7qi3.work-pet",
-    "productName": "Work Pet",
+    "appId": "com.ssumniee.workie",
+    "productName": "Workie",
     "files": [
       "main/**",
       "preload.js",

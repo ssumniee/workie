@@ -294,7 +294,7 @@ async function loadPicker() {
   if (t.windowsDenied) {
     const e = document.createElement('div');
     e.className = 'empty';
-    e.textContent = '창 목록을 보려면 시스템 설정 → 개인정보 보호 → 손쉬운 사용에서 work-pet을 허용해주세요';
+    e.textContent = '창 목록을 보려면 시스템 설정 → 개인정보 보호 → 손쉬운 사용에서 Workie를 허용해주세요';
     box.appendChild(e);
   } else if (!t.windows.length) {
     box.insertAdjacentHTML('beforeend', '<div class="empty">열려 있는 창이 없어요</div>');
@@ -354,7 +354,7 @@ function renderPetsList() {
     d.onclick = () => selectPet(pet).then(renderPetsList);
     return d;
   };
-  box.appendChild(mk('기본 펫 (내장)', null));
+  box.appendChild(mk('워키 (내장)', null));
   S.pets.forEach(p => box.appendChild(mk(p.displayName, p, p.sheetUrl)));
   if (!S.pets.length) {
     const e = document.createElement('div');
@@ -383,7 +383,7 @@ $('#swap-run').addEventListener('change', async e => { S.cfg = await api.setConf
 $('#track-activity').addEventListener('change', async e => { S.cfg = await api.setConfig({ trackActivity: e.target.checked }); });
 $('#quit').addEventListener('click', () => api.quit());
 $('#toast-test').addEventListener('click', () => {
-  showToast('🔔 ssumniee-work-pet 답변 도착 · 1분 32초 작업');
+  showToast('🔔 workie 답변 도착 · 1분 32초 작업');
   S.alertUntil = Date.now() + 5 * 1000; // 펫 반응도 함께 미리보기
   behaviorTick();
 });

@@ -1,4 +1,4 @@
-# Work Pet 🐾
+# Workie 👾
 
 일하는 사람의 하루를 나타내는 데스크톱 펫. 화면 위를 자유롭게 산책하고,
 AI 세션·시스템 부하·하루 목표에 반응하며, 답변이 도착하면 알려줍니다.
@@ -18,8 +18,8 @@ AI 세션·시스템 부하·하루 목표에 반응하며, 답변이 도착하�
 
 ### 바로가기
 
-"+ 앱·창·크롬 탭 등록"을 누르면 지금 열려 있는 크롬 탭 / 개별 창 / 실행 중인 앱
-목록이 뜨고, 고르면 등록됩니다. 등록된 항목을 클릭하면 해당 탭·창으로 바로 포커스가
+바로가기의 "추가"를 누르면 지금 열려 있는 크롬 탭 / 개별 창 / 실행 중인 앱
+목록이 뜨고, 고르면 등록됩니다. URL을 직접 붙여넣어 추가할 수도 있습니다. 등록된 항목을 클릭하면 해당 탭·창으로 바로 포커스가
 이동합니다. 크롬 탭은 URL 기준(제목 폴백, 없으면 새 탭으로 열기), 창은 제목
 기준(정확일치 → 부분일치)으로 찾습니다.
 
@@ -34,10 +34,10 @@ npm install        # 처음 한 번
 npm run dist       # dist/ 아래에 dmg 생성 (Apple Silicon + Intel)
 ```
 
-- 결과물: `dist/Work Pet-<버전>-arm64.dmg` (Apple Silicon), `dist/Work Pet-<버전>.dmg` (Intel)
+- 결과물: `dist/Workie-<버전>-arm64.dmg` (Apple Silicon), `dist/Workie-<버전>.dmg` (Intel)
 - 서명/공증 없이 배포하면 받은 쪽에서 처음 열 때 Gatekeeper 경고가 떠요.
   **우클릭 → 열기**로 실행하거나, 터미널에서
-  `xattr -cr "/Applications/Work Pet.app"` 후 열면 됩니다.
+  `xattr -cr "/Applications/Workie.app"` 후 열면 됩니다.
 - 경고 없이 배포하려면 Apple Developer Program(연 $99) 가입 후
   코드 서명 + 공증(notarize)이 필요해요.
 
@@ -86,12 +86,11 @@ Codex 펫 표준 포맷(`pet.json` + `spritesheet.webp`, 1536×1872 아틀라스
 `.codex-pet.zip`은 압축을 풀어 `pet.json`과 `spritesheet.webp`가 폴더 바로 아래 오도록 넣으면 됩니다.
 
 상태 매핑: 잠자기 → `idle`, 일하는 중 → `running`(작업 몰두 행, 세션 많을수록 빠르게 재생), 답변 도착 → `jumping`.
-펫 선택은 현황판의 "펫 선택"에서 하고, 내장 고양이로 언제든 되돌릴 수 있습니다.
+펫 선택은 설정의 "펫 선택"에서 하고, 내장 펫 워키(👾)로 언제든 되돌릴 수 있습니다.
 
 ## 실행
 
 ```bash
-cd ~/ssumniee/work-pet
 npm install && npm start
 ```
 
@@ -105,11 +104,4 @@ pnpm(v10+)·bun에서는 스크립트 승인 설정이 따로 필요한 반면 n
 
 - 펫 드래그: 위치 이동 (펫 주변 빈 공간)
 - 펫 클릭: 알림 확인 / 현황판 열기·닫기
-- 메뉴바 🐾: 보이기/숨기기, 종료
-
-## 앱으로 패키징 (선택)
-
-```bash
-npm install --save-dev electron-builder
-npx electron-builder --mac
-```
+- 메뉴바 👾: 보이기/숨기기, 종료
