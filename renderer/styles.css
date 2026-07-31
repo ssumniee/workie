@@ -224,6 +224,7 @@ body.panel-open #panel { display: block; }
 }
 .goal:hover .drag-handle, .item:hover .drag-handle { color: #8a8a95; }
 .dragging { opacity: 0.45; }
+body.row-dragging, body.row-dragging * { cursor: grabbing !important; } /* 잡는 동안은 어디서든 주먹 */
 
 /* 행 안의 ✕/✎ 아이콘 버튼 */
 .item .del, .root-row .del, .cal-row .del { background: none; border: none; color: #6a6a75; cursor: pointer; padding: 0 2px; font-size: 13px; flex-shrink: 0; }

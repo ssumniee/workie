@@ -46,6 +46,7 @@ function attachDragHandle(row, box) {
     e.stopPropagation();
     const rows = () => [...box.querySelectorAll('[data-i]')];
     row.classList.add('dragging');
+    document.body.classList.add('row-dragging'); // 드래그 중 주먹 커서
     api.setInteractive(true); // 커서가 패널 히트 영역을 살짝 벗어나도 드래그 유지
     let moved = false;
     const onMove = ev => {
@@ -59,6 +60,7 @@ function attachDragHandle(row, box) {
       document.removeEventListener('mousemove', onMove);
       document.removeEventListener('mouseup', onUp);
       row.classList.remove('dragging');
+      document.body.classList.remove('row-dragging');
       api.setInteractive(false);
       // mouseup 직후 행에 뜨는 click(바로가기면 포커스 이동)을 한 번 삼킨다
       // click은 mouseup과 같은 태스크에서 오므로, 안 왔으면 타이머가 리스너를 걷어간다
