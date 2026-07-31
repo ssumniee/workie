@@ -41,39 +41,33 @@ function attachDragHandle(row, box) {
   h.className = 'drag-handle';
   h.textContent = '⠿';
   h.addEventListener('click', e => e.stopPropagation()); // 잡기만 한 경우 행 클릭(포커스 이동)으로 번지지 않게
-  h.addEventListener('mousedown', e => {
+  h.addEventListener('pointerdown', e => {
     e.preventDefault(); // 행 안 텍스트 입력의 포커스·선택을 뺏지 않게
     e.stopPropagation();
+    // 포인터 캡처: 이후 이벤트가 핸들로 오고, 커서도 핸들 스타일(주먹)을 유지한다
+    // (mousemove 방식은 Chromium이 버튼을 누른 동안 커서를 갱신하지 않아 주먹이 안 보임)
+    h.setPointerCapture(e.pointerId);
     const rows = () => [...box.querySelectorAll('[data-i]')];
     row.classList.add('dragging');
-    document.body.classList.add('row-dragging'); // 드래그 중 주먹 커서
+    document.body.classList.add('row-dragging');
     api.setInteractive(true); // 커서가 패널 히트 영역을 살짝 벗어나도 드래그 유지
-    let moved = false;
     const onMove = ev => {
-      moved = true;
       const others = rows().filter(r => r !== row);
       const next = others.find(r => ev.clientY < r.getBoundingClientRect().top + r.offsetHeight / 2);
       if (next) box.insertBefore(row, next);
       else if (others.length) box.insertBefore(row, others[others.length - 1].nextSibling);
     };
     const onUp = () => {
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
+      h.removeEventListener('pointermove', onMove);
+      h.removeEventListener('pointerup', onUp);
       row.classList.remove('dragging');
       document.body.classList.remove('row-dragging');
       api.setInteractive(false);
-      // mouseup 직후 행에 뜨는 click(바로가기면 포커스 이동)을 한 번 삼킨다
-      // click은 mouseup과 같은 태스크에서 오므로, 안 왔으면 타이머가 리스너를 걷어간다
-      if (moved) {
-        const swallow = ev => ev.stopPropagation();
-        box.addEventListener('click', swallow, { capture: true, once: true });
-        setTimeout(() => box.removeEventListener('click', swallow, { capture: true }), 0);
-      }
       const order = rows().map(r => +r.dataset.i);
       if (order.some((v, idx) => v !== idx)) box._onReorder(order);
     };
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
+    h.addEventListener('pointermove', onMove);
+    h.addEventListener('pointerup', onUp);
   });
   return h;
 }
