@@ -183,11 +183,6 @@ body.panel-open #panel { display: block; }
 .item.done { border-left: 3px solid color-mix(in srgb, var(--accent) 55%, #888); }
 .item.clickable { cursor: pointer; }
 .item.clickable:hover { background: rgba(255,255,255,0.12); }
-.item.pet-pick { border: 1px solid transparent; } /* 선택 시 레이아웃 안 흔들리게 */
-.item.pet-pick.selected {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  background: color-mix(in srgb, var(--accent) 12%, rgba(255,255,255,0.04));
-}
 .empty { font-size: 12px; color: #6a6a75; padding: 4px 2px; }
 
 /* 목표 행 — .item과 같은 pill 레이아웃 */
@@ -207,12 +202,12 @@ body.panel-open #panel { display: block; }
 /* 오늘 일정 행 */
 .cal-time { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
 
-/* 캘린더 선택 행 (설정) */
+/* 캘린더 선택 행 (설정) — 개수가 많아 다른 행보다 컴팩트하게 */
 #cal-cals { margin-top: 8px; } /* 연동 토글과 목록 사이 간격 */
 .cal-row {
   display: flex; align-items: center; gap: 8px;
-  background: rgba(255,255,255,0.06); border-radius: 10px;
-  padding: 8px 10px; margin-bottom: 5px; font-size: 12px; cursor: pointer;
+  background: rgba(255,255,255,0.06); border-radius: 8px;
+  padding: 4px 8px; margin-bottom: 3px; font-size: 12px; cursor: pointer;
 }
 .cal-row:hover { background: rgba(255,255,255,0.09); }
 .cal-row .cal-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -329,17 +324,20 @@ input.setting {
 .url-add button:hover { background: rgba(255,255,255,0.18); }
 
 /* ---------- 9. 설정 화면 ---------- */
-/* 길어질 수 있는 목록(펫·캘린더)은 4~5행에서 캡하고 안에서 스크롤 —
-   설정 화면 전체 구조가 항상 한눈에 들어오게. 마지막 행이 살짝 잘려 '더 있음'이 보인다 */
-#pets-list, #cal-cals { max-height: 170px; overflow-y: auto; }
-#pets-list::-webkit-scrollbar, #cal-cals::-webkit-scrollbar { width: 8px; }
-#pets-list::-webkit-scrollbar-thumb, #cal-cals::-webkit-scrollbar-thumb {
-  background: rgba(255,255,255,0.18); border-radius: 4px;
-  border: 2px solid transparent; background-clip: padding-box;
+/* 펫 선택: 타일 그리드 — 이름은 호버 툴팁으로. 목록이 길어져도 위아래를 덜 차지 */
+#pets-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.pet-tile {
+  width: 44px; height: 46px; border-radius: 10px;
+  background: rgba(255,255,255,0.06); border: 1px solid transparent;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 20px;
 }
-#pets-list::-webkit-scrollbar-thumb:hover, #cal-cals::-webkit-scrollbar-thumb:hover {
-  background: rgba(255,255,255,0.32); background-clip: padding-box;
+.pet-tile:hover { background: rgba(255,255,255,0.12); }
+.pet-tile.selected {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, rgba(255,255,255,0.04));
 }
+.pet-tile[data-tip]:hover::after { left: 50%; transform: translateX(-50%); } /* 타일 중앙 위 */
 
 .pet-thumb {
   width: 30px; height: 33px; flex-shrink: 0; border-radius: 6px;
@@ -367,6 +365,8 @@ button {
   border-radius: 8px; color: #eee; padding: 6px 10px; font-size: 12px; cursor: pointer;
 }
 button:hover { background: rgba(255,255,255,0.18); }
+button:disabled { opacity: 0.4; cursor: default; }
+button:disabled:hover { background: rgba(255,255,255,0.1); }
 button.danger:hover { background: rgba(255,80,80,0.3); }
 .add-goal {
   width: auto; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);

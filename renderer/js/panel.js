@@ -411,6 +411,7 @@ let calSettingsSeq = 0; // 토글 연타 시 늦게 온 응답이 화면을 덮�
 async function renderCalSettings() {
   const box = $('#cal-cals');
   $('#cal-on').checked = !!S.cfg.calendarOn;
+  $('#cal-test').disabled = !S.cfg.calendarOn; // 회의 중 모습은 연동이 켜져야 보임
   box.innerHTML = '';
   if (!S.cfg.calendarOn) return;
   const seq = ++calSettingsSeq;
@@ -448,6 +449,30 @@ $('#cal-on').addEventListener('change', async e => {
   renderCalSettings();
 });
 
+// 일정 미리보기: 가짜 일정을 넣어 임박 알림 → 회의 중 모습을 30초간 시연
+$('#cal-test').addEventListener('click', () => {
+  const now = Date.now();
+  S.cal = {
+    denied: false,
+    events: [
+      { title: '디자인 리뷰', start: now - 10 * 60000, end: now + 20 * 60000, allDay: false, cal: '미리보기' },
+      { title: '팀 스탠드업', start: now + 8 * 60000, end: now + 38 * 60000, allDay: false, cal: '미리보기' }
+    ]
+  };
+  // 임박 알림 타이머(boot.js)가 가짜 일정에 중복 발동하지 않게 선점
+  S.cal.events.forEach(ev => calNotified.add(ev.title + '|' + ev.start));
+  S.alertUntil = now + 6000;
+  behaviorTick(); // 6초 점프 후엔 진행 중 일정 때문에 자연히 회의 중 모습으로
+  showBubble('곧 일정이 있어요! 팀 스탠드업', 6000);
+  showToast('📅 8분 뒤 · 팀 스탠드업');
+  renderCal(); // 메인 화면의 오늘 일정에도 '진행 중' 하이라이트가 보이게
+  setTimeout(async () => { // 실제 데이터로 복원
+    S.cal = await api.getCalendar();
+    behaviorTick();
+    renderCal();
+  }, 30000);
+});
+
 // ---------- 감시 폴더 ----------
 function renderRoots() {
   const roots = $('#roots-list');
@@ -478,17 +503,19 @@ async function refreshPets() {
 function renderPetsList() {
   const box = $('#pets-list');
   box.innerHTML = '';
+  // 타일 그리드 — 이름은 호버 툴팁으로 (목록이 길어져도 위아래를 덜 차지)
   const mk = (label, pet, thumbUrl) => {
     const d = document.createElement('div');
-    d.className = 'item clickable pet-pick' + ((pet ? S.cfg.petId === pet.id : !S.cfg.petId) ? ' selected' : '');
-    const t = document.createElement('span');
-    t.className = 'pet-thumb';
-    if (thumbUrl) t.style.backgroundImage = `url("${thumbUrl}")`;
-    else t.textContent = '👾';
-    const l = document.createElement('span');
-    l.className = 'label'; l.textContent = label;
-    if (pet && pet.description) l.title = pet.description;
-    d.append(t, l);
+    d.className = 'pet-tile' + ((pet ? S.cfg.petId === pet.id : !S.cfg.petId) ? ' selected' : '');
+    d.dataset.tip = pet && pet.description ? `${label} — ${pet.description}` : label;
+    if (thumbUrl) {
+      const t = document.createElement('span');
+      t.className = 'pet-thumb';
+      t.style.backgroundImage = `url("${thumbUrl}")`;
+      d.appendChild(t);
+    } else {
+      d.textContent = '👾';
+    }
     d.onclick = () => selectPet(pet).then(renderPetsList);
     return d;
   };
