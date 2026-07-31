@@ -27,7 +27,7 @@ function spriteFps(state) {
   if (state === 'nap') return 480;
   if (state === 'walk' || state === 'alert' || state === 'drag' || state === 'pat') return 110;
   if (state === 'work') { const t = busyTier(); return t >= 3 ? 80 : t === 2 ? 110 : 140; }
-  return 140;
+  return 250; // idle — 하루 중 가장 오래 머무는 상태라 그리기 빈도가 곧 상시 부하
 }
 
 function drawFrame() {
