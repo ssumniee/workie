@@ -20,7 +20,14 @@ function notify(title, body) {
   if (dataUrl) {
     try { opts.icon = nativeImage.createFromDataURL(dataUrl); } catch { }
   }
-  new Notification(opts).show();
+  const n = new Notification(opts);
+  n.on('click', () => {
+    // 알림 클릭은 막을 수 없이 이 앱을 활성화(포커스 강탈)한다. 보여줄 창이
+    // 없으니 즉시 숨겨 이전 앱으로 포커스를 돌려주고, 오버레이는 포커스 없이 복구.
+    app.hide();
+    setTimeout(() => { if (win && !win.isDestroyed()) win.showInactive(); }, 80);
+  });
+  n.show();
 }
 
 // ---------- 창 / 트레이 ----------
