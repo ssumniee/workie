@@ -189,7 +189,7 @@ function renderCal() {
     const ing = !ev.allDay && ev.start <= now;
     const soon = !ev.allDay && !ing && ev.start - now <= 10 * 60 * 1000; // 임박(10분 전부터)
     const d = document.createElement('div');
-    d.className = 'item' + (ing || soon ? ' working' : '');
+    d.className = 'item' + (ing ? ' working' : soon ? ' soon' : '');
     const time = document.createElement('span');
     time.className = 'meta cal-time';
     time.textContent = ev.allDay ? '종일' : fmtTime(ev.start);

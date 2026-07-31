@@ -170,6 +170,8 @@ body.panel-open #panel { display: block; }
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   background: color-mix(in srgb, var(--accent) 12%, rgba(255,255,255,0.04));
 }
+/* 임박(곧 시작) — 보더 없이 틴트 배경만, 진행 중보다 한 단계 약한 강조 */
+.item.soon { background: color-mix(in srgb, var(--accent) 12%, rgba(255,255,255,0.04)); }
 .item .meta.ing { color: color-mix(in srgb, var(--accent) 75%, #fff); }
 .item.clickable { cursor: pointer; }
 .item.clickable:hover { background: rgba(255,255,255,0.12); }
