@@ -193,7 +193,7 @@ function renderCal() {
     d.append(time, l);
     if (ing) {
       const m = document.createElement('span');
-      m.className = 'meta'; m.textContent = '진행 중';
+      m.className = 'meta ing'; m.textContent = '진행 중';
       d.append(m);
     }
     box.appendChild(d);
@@ -507,7 +507,7 @@ function renderPetsList() {
   const mk = (label, pet, thumbUrl) => {
     const d = document.createElement('div');
     d.className = 'pet-tile' + ((pet ? S.cfg.petId === pet.id : !S.cfg.petId) ? ' selected' : '');
-    d.dataset.tip = pet && pet.description ? `${label} — ${pet.description}` : label;
+    d.dataset.tip = label;
     if (thumbUrl) {
       const t = document.createElement('span');
       t.className = 'pet-thumb';
