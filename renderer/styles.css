@@ -223,7 +223,7 @@ body.panel-open #panel { display: block; }
   flex-shrink: 0; padding: 0 1px; margin-left: -3px; /* pill 좌측 여백 보정 */
 }
 .goal:hover .drag-handle, .item:hover .drag-handle { color: #8a8a95; }
-.drag-handle:active { cursor: grabbing; } /* 포인터 캡처 중엔 핸들 커서가 유지된다 */
+.drag-capture { cursor: grabbing; } /* 포인터 캡처 중엔 캡처 요소(컨테이너)의 커서가 쓰인다 */
 .dragging { opacity: 0.45; }
 body.row-dragging, body.row-dragging * { cursor: grabbing !important; } /* 잡는 동안은 어디서든 주먹 */
 

@@ -44,9 +44,11 @@ function attachDragHandle(row, box) {
   h.addEventListener('pointerdown', e => {
     e.preventDefault(); // 행 안 텍스트 입력의 포커스·선택을 뺏지 않게
     e.stopPropagation();
-    // 포인터 캡처: 이후 이벤트가 핸들로 오고, 커서도 핸들 스타일(주먹)을 유지한다
-    // (mousemove 방식은 Chromium이 버튼을 누른 동안 커서를 갱신하지 않아 주먹이 안 보임)
-    h.setPointerCapture(e.pointerId);
+    // 포인터 캡처는 DOM 위치가 안 바뀌는 컨테이너(box)에 건다 — 행에 걸면
+    // insertBefore로 행이 재삽입되는 순간 캡처가 풀린다. 캡처 중 커서는
+    // 캡처 요소의 스타일을 따르므로 box에 grabbing을 씌워 주먹을 유지한다.
+    box.setPointerCapture(e.pointerId);
+    box.classList.add('drag-capture');
     const rows = () => [...box.querySelectorAll('[data-i]')];
     row.classList.add('dragging');
     document.body.classList.add('row-dragging');
@@ -58,16 +60,19 @@ function attachDragHandle(row, box) {
       else if (others.length) box.insertBefore(row, others[others.length - 1].nextSibling);
     };
     const onUp = () => {
-      h.removeEventListener('pointermove', onMove);
-      h.removeEventListener('pointerup', onUp);
+      box.removeEventListener('pointermove', onMove);
+      box.removeEventListener('pointerup', onUp);
+      box.removeEventListener('pointercancel', onUp);
+      box.classList.remove('drag-capture');
       row.classList.remove('dragging');
       document.body.classList.remove('row-dragging');
       api.setInteractive(false);
       const order = rows().map(r => +r.dataset.i);
       if (order.some((v, idx) => v !== idx)) box._onReorder(order);
     };
-    h.addEventListener('pointermove', onMove);
-    h.addEventListener('pointerup', onUp);
+    box.addEventListener('pointermove', onMove);
+    box.addEventListener('pointerup', onUp);
+    box.addEventListener('pointercancel', onUp);
   });
   return h;
 }
