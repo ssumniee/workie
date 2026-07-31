@@ -5,6 +5,7 @@ const { readConfig, writeConfig, getRoots } = require('./config');
 const { SessionTracker } = require('./sessions');
 const { petsDirs, scanPets, petData } = require('./pets');
 const { listTargets, focusTarget, systemLoad } = require('./apps');
+const { startActivityWatch } = require('./activity');
 
 let win = null;
 let tray = null;
@@ -67,7 +68,7 @@ function createWindow() {
 
 function createTray() {
   tray = new Tray(nativeImage.createEmpty());
-  tray.setTitle('🐾');
+  tray.setTitle('👾');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: '펫 보이기/숨기기', click: () => (win.isVisible() ? win.hide() : win.show()) },
     { type: 'separator' },
@@ -131,6 +132,10 @@ app.whenReady().then(() => {
   setInterval(() => {
     if (win && !win.isDestroyed()) win.webContents.send('cpu:update', systemLoad());
   }, 5000);
+  // 사용자 입력 활동 → 어떤 앱을 쓰든 "일하는 중" 판정
+  startActivityWatch(data => {
+    if (win && !win.isDestroyed()) win.webContents.send('activity:update', data);
+  });
 });
 
 app.on('window-all-closed', () => app.quit());

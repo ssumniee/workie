@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('api', {
   onSessions: cb => ipcRenderer.on('sessions:update', (_e, snap) => cb(snap)),
   onDone: cb => ipcRenderer.on('sessions:done', (_e, done) => cb(done)),
   onCpu: cb => ipcRenderer.on('cpu:update', (_e, load) => cb(load)),
+  onActivity: cb => ipcRenderer.on('activity:update', (_e, data) => cb(data)),
   listPets: () => ipcRenderer.invoke('pets:list'),
   petData: id => ipcRenderer.invoke('pets:data', id),
   openPetsDir: () => ipcRenderer.invoke('pets:open-dir'),

@@ -24,6 +24,7 @@ api.onDone(done => {
 
 // 시스템 부하 → 열일 강도
 api.onCpu(load => { S.cpuLoad = load; });
+api.onActivity(({ ratio }) => { S.activity = ratio; });
 
 // ---------- 말풍선 주기 작업 ----------
 const CUTE_LINES = [
@@ -66,6 +67,8 @@ setInterval(() => {
 (async function init() {
   S.cfg = await api.getConfig();
   $('#notify').checked = S.cfg.notify !== false;
+  $('#swap-run').checked = !!S.cfg.swapRun;
+  $('#track-activity').checked = S.cfg.trackActivity !== false;
   const scale = S.cfg.petScale || 1;
   $('#pet-scale').value = scale;
   $('#pet-scale-val').textContent = scale.toFixed(1) + '×';

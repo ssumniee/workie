@@ -30,11 +30,51 @@ function spriteFps(state) {
 
 function drawFrame() {
   if (!S.sheet) return;
-  const anim = SPRITE_ROWS[rowForState(S.curState)];
+  let name = rowForState(S.curState);
+  let mirror = false;
+  if (S.curState === 'walk') {
+    if (S.cfg.swapRun) {
+      // 시트가 한 방향(왼쪽)만 그려진 경우: 왼쪽 행을 기준으로, 오른쪽 이동은 좌우 반전
+      name = 'running-left'; mirror = S.dir > 0;
+    } else if (S.sameRunRows && name === 'running-left') {
+      // 두 행이 동일한 시트: 오른쪽 행을 반전해서 왼쪽 걷기로
+      name = 'running-right'; mirror = true;
+    }
+  }
+  const anim = SPRITE_ROWS[name];
   frameIdx = frameIdx % anim.frames;
   petCtx.clearRect(0, 0, CELL_W, CELL_H);
-  petCtx.drawImage(S.sheet, frameIdx * CELL_W, anim.row * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H);
+  if (mirror) {
+    petCtx.save();
+    petCtx.translate(CELL_W, 0); petCtx.scale(-1, 1);
+    petCtx.drawImage(S.sheet, frameIdx * CELL_W, anim.row * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H);
+    petCtx.restore();
+  } else {
+    petCtx.drawImage(S.sheet, frameIdx * CELL_W, anim.row * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H);
+  }
   frameIdx++;
+}
+
+// running-right/left 두 행이 사실상 같은 그림인지 감지 (게으른 시트 대응)
+function detectSameRunRows() {
+  S.sameRunRows = false;
+  if (!S.sheet) return;
+  try {
+    const c = document.createElement('canvas');
+    c.width = CELL_W * 2; c.height = CELL_H;
+    const g = c.getContext('2d');
+    g.drawImage(S.sheet, 0, SPRITE_ROWS['running-right'].row * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H);
+    g.drawImage(S.sheet, 0, SPRITE_ROWS['running-left'].row * CELL_H, CELL_W, CELL_H, CELL_W, 0, CELL_W, CELL_H);
+    const a = g.getImageData(0, 0, CELL_W, CELL_H).data;
+    const b = g.getImageData(CELL_W, 0, CELL_W, CELL_H).data;
+    let diff = 0, total = 0;
+    for (let i = 0; i < a.length; i += 64) {
+      total++;
+      if (Math.abs(a[i] - b[i]) > 12 || Math.abs(a[i + 1] - b[i + 1]) > 12 ||
+          Math.abs(a[i + 2] - b[i + 2]) > 12 || Math.abs(a[i + 3] - b[i + 3]) > 12) diff++;
+    }
+    S.sameRunRows = diff / total < 0.02;
+  } catch { }
 }
 
 function restartSpriteLoop() {
@@ -85,7 +125,7 @@ async function updatePetIcon() {
 }
 
 // ---------- 테마 색: 펫 스프라이트에서 지배색 추출 ----------
-const DEFAULT_ACCENT = '#f0a860'; // 내장 고양이 주황
+const DEFAULT_ACCENT = '#9b8cff'; // 내장 👾 보라색
 
 function setAccent(color) {
   document.documentElement.style.setProperty('--accent', color);
@@ -148,6 +188,7 @@ async function selectPet(pet) {
     return;
   }
   S.sheet = img;
+  detectSameRunRows();
   S.cfg = await api.setConfig({ petId: pet.id }); // 저장까지 끝난 뒤 반환 → 목록 하이라이트 정확
   restartSpriteLoop();
   behaviorTick();

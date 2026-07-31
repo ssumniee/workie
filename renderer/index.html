@@ -13,55 +13,62 @@
 
     <div id="view-main">
       <details class="sec" data-sec="goals" open>
-        <summary>오늘의 목표</summary>
+        <summary>오늘의 목표 <span id="streak"></span></summary>
         <div id="goals"></div>
-        <div id="streak"></div>
       </details>
 
       <details class="sec" data-sec="favs" open>
         <summary>바로가기</summary>
         <div id="favs-list"></div>
-        <div id="fav-picker" hidden>
-          <div class="picker-head">
-            <span>등록할 대상 선택</span>
-            <button id="fav-picker-close" class="del">✕</button>
-          </div>
-          <div id="fav-picker-list" class="picker-list"><div class="empty">불러오는 중…</div></div>
-        </div>
-        <button id="fav-add" class="add-goal">+ 등록</button>
+        <button id="fav-add" class="add-goal">추가</button>
       </details>
 
-      <div class="btn-row" style="margin-top:10px">
+      <div class="btn-row main-actions">
         <button id="open-settings">⚙️ 설정</button>
       </div>
     </div>
 
+    <div id="view-picker" hidden>
+      <div class="btn-row view-back">
+        <button id="picker-back">⬅️ 뒤로</button>
+      </div>
+      <h2>추가할 대상 선택</h2>
+      <div id="fav-picker-list" class="picker-list"><div class="empty">불러오는 중…</div></div>
+    </div>
+
     <div id="view-settings" hidden>
-      <div class="btn-row" style="margin:0 0 10px">
-        <button id="back-main">← 뒤로</button>
+      <div class="btn-row view-back">
+        <button id="back-main">⬅️ 뒤로</button>
       </div>
 
       <h2>펫 선택</h2>
       <div id="pets-list"></div>
-      <div class="btn-row" style="margin-bottom:2px">
+      <div class="btn-row pets-actions">
         <button id="pets-refresh">새로고침</button>
         <button id="pets-dir">펫 폴더 열기</button>
       </div>
 
-      <h2>펫 크기</h2>
+      <h2>펫 설정</h2>
       <div class="slider-row">
-        <input type="range" id="pet-scale" min="0.6" max="1.8" step="0.1" value="1">
+        <input type="range" id="pet-scale" min="0.5" max="2" step="0.1" value="1">
         <span id="pet-scale-val">1.0×</span>
       </div>
+      <div class="btn-row misc-row">
+        <label data-tip="펫이 뒤로 걷는 것처럼 보이면 켜보세요"><input type="checkbox" id="swap-run">걷기 방향 반전</label>
+        <label data-tip="키보드·마우스를 쓰면 펫도 같이 일해요"><input type="checkbox" id="track-activity" checked>내 활동 감지</label>
+      </div>
 
-      <h2>감시 폴더</h2>
+      <h2>AI 세션 감지</h2>
       <div id="roots-list"></div>
-      <input class="setting" id="new-root" placeholder="추가할 폴더 경로 (예: ~/my-tool/logs)">
+      <input class="setting" id="new-root" placeholder="감지할 로그 폴더 경로 (예: ~/my-tool/logs)">
       <div class="btn-row">
-        <button id="add-root">폴더 추가</button>
+        <button id="add-root" class="add-goal">추가</button>
         <button id="toast-test">알림 미리보기</button>
-        <button class="danger" id="quit">종료</button>
-        <label><input type="checkbox" id="notify" checked> 알림</label>
+        <label><input type="checkbox" id="notify" checked>답변 도착 알림</label>
+      </div>
+
+      <div class="btn-row quit-row">
+        <button class="danger" id="quit">👋 종료</button>
       </div>
     </div>
 
@@ -73,53 +80,18 @@
     <div id="pet-body">
       <canvas id="pet-canvas" class="pet-el" width="192" height="208"></canvas>
       <svg id="pet" class="pet-el" width="150" height="150" viewBox="0 0 150 150">
-        <path id="tail" d="M116 120 Q142 112 134 88" stroke="#f0b06a" stroke-width="12" fill="none" stroke-linecap="round"/>
-        <ellipse class="body-fill" cx="75" cy="116" rx="34" ry="24"/>
-        <ellipse cx="75" cy="122" rx="20" ry="14" fill="#fff6e8"/>
-        <path class="body-fill" d="M36 44 Q26 8 62 24 Q46 30 42 46 Z"/>
-        <path class="body-fill" d="M114 44 Q124 8 88 24 Q104 30 108 46 Z"/>
-        <path d="M40 38 Q35 17 56 26 Q45 30 43 41 Z" fill="#ffc2cf"/>
-        <path d="M110 38 Q115 17 94 26 Q105 30 107 41 Z" fill="#ffc2cf"/>
-        <ellipse class="body-fill" cx="75" cy="74" rx="47" ry="43"/>
-        <ellipse cx="75" cy="90" rx="25" ry="16" fill="#fff6e8"/>
-        <g stroke="#e8b87f" stroke-width="1.6" stroke-linecap="round">
-          <line x1="18" y1="76" x2="35" y2="79"/><line x1="18" y1="87" x2="35" y2="85"/>
-          <line x1="132" y1="76" x2="115" y2="79"/><line x1="132" y1="87" x2="115" y2="85"/>
-        </g>
-        <g id="eyes-open">
-          <g class="eye-open">
-            <ellipse cx="55" cy="68" rx="8.5" ry="10.5" fill="#4a3423"/>
-            <circle cx="58" cy="63.5" r="3.2" fill="#fff"/>
-            <circle cx="52.5" cy="71" r="1.6" fill="#fff" opacity="0.85"/>
-          </g>
-          <g class="eye-open">
-            <ellipse cx="95" cy="68" rx="8.5" ry="10.5" fill="#4a3423"/>
-            <circle cx="98" cy="63.5" r="3.2" fill="#fff"/>
-            <circle cx="92.5" cy="71" r="1.6" fill="#fff" opacity="0.85"/>
-          </g>
-        </g>
-        <g id="eyes-closed" stroke="#4a3423" stroke-width="3" stroke-linecap="round" fill="none">
-          <path d="M47 68 Q55 75 63 68"/>
-          <path d="M87 68 Q95 75 103 68"/>
-        </g>
-        <circle cx="40" cy="84" r="6.5" fill="#ffb3ba" opacity="0.6"/>
-        <circle cx="110" cy="84" r="6.5" fill="#ffb3ba" opacity="0.6"/>
-        <path d="M71.5 81 Q75 78.5 78.5 81 Q75 85.5 71.5 81 Z" fill="#ff9eae"/>
-        <path id="mouth-happy" d="M67 88 Q71 93 75 88 Q79 93 83 88" stroke="#4a3423" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-        <path id="mouth-neutral" d="M70 89 L80 89" stroke="#4a3423" stroke-width="2.4" stroke-linecap="round"/>
-        <path id="mouth-sleep" d="M71 89 Q75 92 79 89" stroke="#4a3423" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <!-- 기본 펫: 👾 -->
+        <text id="pet-emoji" x="75" y="103" font-size="92" text-anchor="middle">👾</text>
         <g id="laptop">
           <rect x="52" y="110" width="46" height="26" rx="4" fill="#4a4a52"/>
           <rect x="55" y="113" width="40" height="17" rx="2" fill="#8fd0ff"/>
           <rect x="57" y="116" width="22" height="2.5" fill="#fff" opacity="0.8"/>
           <rect x="57" y="121" width="30" height="2.5" fill="#fff" opacity="0.5"/>
           <g id="paws">
-            <ellipse cx="58" cy="110" rx="7" ry="5" class="body-fill"/>
-            <ellipse cx="92" cy="110" rx="7" ry="5" class="body-fill"/>
+            <ellipse cx="58" cy="110" rx="7" ry="5" fill="#a58cf5"/>
+            <ellipse cx="92" cy="110" rx="7" ry="5" fill="#a58cf5"/>
           </g>
         </g>
-        <ellipse class="body-fill" cx="60" cy="134" rx="8" ry="6"/>
-        <ellipse class="body-fill" cx="90" cy="134" rx="8" ry="6"/>
         <g id="alert-mark">
           <circle cx="122" cy="26" r="12" fill="#ffc75f"/>
           <text x="122" y="32" font-size="16" font-weight="bold" text-anchor="middle" fill="#4a3423">!</text>

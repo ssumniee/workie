@@ -19,11 +19,10 @@ $('#back-main').addEventListener('click', () => showSettings(false));
 
 function panelOpenChanged() {
   if (S.panelOpen) {
+    showPicker(false);
     showSettings(false);
     renderGoals();
     renderFavs();
-  } else {
-    showPicker(false);
   }
 }
 
@@ -67,7 +66,7 @@ function renderGoals() {
   });
   const add = document.createElement('button');
   add.className = 'add-goal';
-  add.textContent = '+ 추가';
+  add.textContent = '추가';
   add.onclick = () => {
     S.cfg.goals.items.push({ text: '', done: false });
     onGoalChange();
@@ -160,15 +159,18 @@ function renderFavs() {
   box.innerHTML = '';
   const favs = S.cfg.favorites || [];
   if (!favs.length) {
-    box.innerHTML = '<div class="empty">자주 쓰는 앱·창·크롬 탭을 등록해두면 한 번에 이동해요</div>';
+    box.innerHTML = '<div class="empty">자주 쓰는 앱·창·크롬 탭을 추가해두면 한 번에 이동해요</div>';
     return;
   }
   favs.forEach((f, i) => {
     const d = document.createElement('div');
     d.className = 'item clickable';
     // 아이콘 클릭 → 이모지 지정 (비우면 원래 아이콘으로)
-    const ic = favIcon(f);
-    ic.title = '이모지 아이콘 지정';
+    // img에는 ::after(툴팁)가 안 붙어서 span 래퍼에 툴팁을 단다
+    const ic = document.createElement('span');
+    ic.className = 'icon-wrap';
+    ic.appendChild(favIcon(f));
+    ic.dataset.tip = '아이콘 변경';
     ic.style.cursor = 'pointer';
     ic.onclick = e => {
       e.stopPropagation();
@@ -196,7 +198,7 @@ function renderFavs() {
     m.className = 'meta';
     m.textContent = f.type === 'tab' ? '탭' : f.type === 'window' ? '창' : '앱';
     const edit = document.createElement('button');
-    edit.className = 'del'; edit.textContent = '✎'; edit.title = '이름 바꾸기';
+    edit.className = 'del'; edit.textContent = '✎'; edit.dataset.tip = '이름 변경';
     edit.onclick = e => {
       e.stopPropagation();
       const inp = document.createElement('input');
@@ -240,9 +242,10 @@ async function addFav(fav) {
   renderFavs();
 }
 
+// 피커는 설정처럼 패널 전체를 쓰는 별도 뷰 — 내부 스크롤 없이 패널 스크롤 하나만
 function showPicker(on) {
-  $('#fav-picker').hidden = !on;
-  $('#fav-add').hidden = on;
+  $('#view-main').hidden = on;
+  $('#view-picker').hidden = !on;
   if (on) loadPicker();
 }
 
@@ -305,7 +308,7 @@ async function loadPicker() {
 }
 
 $('#fav-add').addEventListener('click', () => showPicker(true));
-$('#fav-picker-close').addEventListener('click', () => showPicker(false));
+$('#picker-back').addEventListener('click', () => showPicker(false));
 
 // ---------- 감시 폴더 ----------
 function renderRoots() {
@@ -315,7 +318,7 @@ function renderRoots() {
     const row = document.createElement('div');
     row.className = 'root-row';
     const watching = S.snap.roots.some(w => w === r || shortPath(w) === shortPath(r));
-    row.innerHTML = '<span class="path"></span><button class="danger">✕</button>';
+    row.innerHTML = '<span class="path"></span><button class="del">✕</button>';
     const p = row.querySelector('.path');
     p.textContent = shortPath(r);
     p.classList.toggle('off', !watching);
@@ -343,7 +346,7 @@ function renderPetsList() {
     const t = document.createElement('span');
     t.className = 'pet-thumb';
     if (thumbUrl) t.style.backgroundImage = `url("${thumbUrl}")`;
-    else t.textContent = '🐱';
+    else t.textContent = '👾';
     const l = document.createElement('span');
     l.className = 'label'; l.textContent = label;
     if (pet && pet.description) l.title = pet.description;
@@ -351,7 +354,7 @@ function renderPetsList() {
     d.onclick = () => selectPet(pet).then(renderPetsList);
     return d;
   };
-  box.appendChild(mk('기본 고양이 (내장)', null));
+  box.appendChild(mk('기본 펫 (내장)', null));
   S.pets.forEach(p => box.appendChild(mk(p.displayName, p, p.sheetUrl)));
   if (!S.pets.length) {
     const e = document.createElement('div');
@@ -376,6 +379,8 @@ $('#add-root').addEventListener('click', async () => {
   renderRoots();
 });
 $('#notify').addEventListener('change', async e => { S.cfg = await api.setConfig({ notify: e.target.checked }); });
+$('#swap-run').addEventListener('change', async e => { S.cfg = await api.setConfig({ swapRun: e.target.checked }); });
+$('#track-activity').addEventListener('change', async e => { S.cfg = await api.setConfig({ trackActivity: e.target.checked }); });
 $('#quit').addEventListener('click', () => api.quit());
 $('#toast-test').addEventListener('click', () => {
   showToast('🔔 ssumniee-work-pet 답변 도착 · 1분 32초 작업');

@@ -13,7 +13,8 @@ const S = {
   alertUntil: 0,
   celebrateUntil: 0,
   dragging: false,
-  cpuLoad: 0            // 시스템 부하 0~1 — 펫의 열일 강도
+  cpuLoad: 0,           // 시스템 부하 0~1 — 펫의 열일 강도
+  activity: 0           // 사용자 입력 활동 비율 0~1 (최근 2분)
 };
 
 const $ = s => document.querySelector(s);
@@ -28,10 +29,12 @@ const BASE_W = 150, BASE_H = 163;
 const petW = () => Math.round(BASE_W * S.scale);
 const petH = () => Math.round(BASE_H * S.scale);
 
-// 열일 강도: 세션 수와 시스템 부하 중 큰 쪽 (0~3)
+// 열일 강도: 세션 수 / 시스템 부하 / 사용자 활동 중 큰 쪽 (0~3)
 function busyTier() {
   const n = S.snap.active.length;
   const sessionTier = n >= 3 ? 3 : n;
   const cpuTier = S.cpuLoad > 0.85 ? 3 : S.cpuLoad > 0.55 ? 2 : S.cpuLoad > 0.3 ? 1 : 0;
-  return Math.max(sessionTier, cpuTier);
+  const act = S.cfg.trackActivity === false ? 0 : S.activity;
+  const actTier = act > 0.85 ? 3 : act > 0.5 ? 2 : act > 0.3 ? 1 : 0;
+  return Math.max(sessionTier, cpuTier, actTier);
 }
