@@ -215,7 +215,6 @@ body.panel-open #panel { display: block; }
   background: rgba(255,255,255,0.06); border-radius: 10px;
   padding: 8px 10px; margin-bottom: 5px; font-size: 12px;
 }
-.cal-row:hover { background: rgba(255,255,255,0.09); }
 .cal-row .cal-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-row .meta { color: #9a9aa5; font-size: 11px; flex-shrink: 0; }
 
