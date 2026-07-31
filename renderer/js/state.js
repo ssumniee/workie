@@ -32,8 +32,8 @@ const petW = () => Math.round(BASE_W * S.scale);
 const petH = () => Math.round(BASE_H * S.scale);
 
 // 지금 진행 중인 (종일 아닌) 일정 — 회의 중 상태 판정
+// (캘린더를 연결하지 않았으면 events가 늘 비어 있으므로 별도 on/off 확인 불필요)
 function currentMeeting() {
-  if (!S.cfg.calendarOn) return null;
   const now = Date.now();
   return S.cal.events.find(ev => !ev.allDay && ev.start <= now && now < ev.end) || null;
 }

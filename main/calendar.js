@@ -28,6 +28,7 @@ function run(argv) {
     const deadline = Date.now() + 120000; // 사용자가 프롬프트에 답할 때까지
     while (!done && Date.now() < deadline) {
       $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.1));
+      if (authStatus() !== 0) break; // 콜백이 유실돼도 TCC 상태가 결정되면 즉시 진행
     }
     status = authStatus();
   }

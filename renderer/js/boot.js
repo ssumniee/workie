@@ -34,7 +34,6 @@ api.onCalendar(data => {
 // 일정 임박 알림: 시작 10분 전에 한 번 (네이티브 알림 + 펫 점프·말풍선)
 const calNotified = new Set();
 setInterval(() => {
-  if (!S.cfg.calendarOn) return;
   const now = Date.now();
   for (const ev of S.cal.events) {
     if (ev.allDay) continue;
@@ -46,7 +45,7 @@ setInterval(() => {
       S.alertUntil = now + 8000;
       behaviorTick(); // 상태 전환(말풍선 정리)을 먼저 — 그 뒤 말풍선이 살아남게
       showBubble(`곧 일정이 있어요! ${ev.title}`, 8000);
-      api.notify('일정 임박 📅', `${min}분 뒤 · ${ev.title}`);
+      api.notify('cal', '일정 임박 📅', `${min}분 뒤 · ${ev.title}`);
     }
   }
   if (S.panelOpen) renderCal(); // 'n분 뒤' 카운트다운·진행 중 표시 갱신
@@ -92,7 +91,8 @@ setInterval(() => {
 // ---------- init ----------
 (async function init() {
   S.cfg = await api.getConfig();
-  $('#notify').checked = S.cfg.notify !== false;
+  $('#notify-done').checked = S.cfg.notifyDone !== false;
+  $('#notify-cal').checked = S.cfg.notifyCal !== false;
   $('#swap-run').checked = !!S.cfg.swapRun;
   $('#track-activity').checked = S.cfg.trackActivity !== false;
   const scale = S.cfg.petScale || 1;

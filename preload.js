@@ -9,8 +9,6 @@ contextBridge.exposeInMainWorld('api', {
   onCpu: cb => ipcRenderer.on('cpu:update', (_e, load) => cb(load)),
   onActivity: cb => ipcRenderer.on('activity:update', (_e, data) => cb(data)),
   listCalendars: () => ipcRenderer.invoke('calendar:list'),
-  calendarStatus: () => ipcRenderer.invoke('calendar:status'),
-  openCalendarPrivacy: () => ipcRenderer.send('calendar:open-privacy'),
   getCalendar: () => ipcRenderer.invoke('calendar:get'),
   onCalendar: cb => ipcRenderer.on('calendar:update', (_e, data) => cb(data)),
   listPets: () => ipcRenderer.invoke('pets:list'),
@@ -22,6 +20,6 @@ contextBridge.exposeInMainWorld('api', {
   sendHitRegions: regions => ipcRenderer.send('hit:regions', regions),
   dragAt: (x, y) => ipcRenderer.send('drag:at', { x, y }),
   onDisplayJump: cb => ipcRenderer.on('display:jumped', (_e, p) => cb(p)),
-  notify: (title, body) => ipcRenderer.send('notify', { title, body }),
+  notify: (type, title, body) => ipcRenderer.send('notify', { type, title, body }),
   quit: () => ipcRenderer.send('app:quit')
 });

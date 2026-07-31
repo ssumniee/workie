@@ -15,7 +15,7 @@
         <div id="goals"></div>
       </details>
 
-      <details class="sec" data-sec="cal" open id="cal-sec" hidden>
+      <details class="sec" data-sec="cal" open id="cal-sec">
         <summary>일정</summary>
         <div id="cal-list"></div>
       </details>
@@ -76,20 +76,24 @@
         <label data-tip="키보드·마우스를 쓰면 펫도 같이 일해요"><input type="checkbox" id="track-activity" checked>내 활동 감지</label>
       </div>
 
-      <h2>캘린더</h2>
-      <div class="btn-row misc-row">
-        <label data-tip="오늘 일정 표시 · 10분 전 알림 · 일정 중엔 회의 모습"><input type="checkbox" id="cal-on">캘린더 연동</label>
-      </div>
+      <h2>캘린더 연결</h2>
       <div id="cal-cals"></div>
-      <button id="cal-add" class="add-goal" hidden>추가</button>
+      <div class="btn-row">
+        <button id="cal-add" class="add-goal">추가</button>
+      </div>
 
-      <h2>AI 세션 감지</h2>
+      <h2>로그 감지</h2>
       <div id="roots-list"></div>
       <input class="setting" id="new-root" placeholder="감지할 로그 폴더 경로 (예: ~/my-tool/logs)">
       <div class="btn-row">
         <button id="add-root" class="add-goal">추가</button>
-        <button id="notify-test">알림 미리보기</button>
-        <label data-tip="답변 도착·목표 달성·일정 임박 알림"><input type="checkbox" id="notify" checked>알림</label>
+      </div>
+
+      <h2>알림</h2>
+      <div class="btn-row misc-row">
+        <label><input type="checkbox" id="notify-done" checked>답변 도착</label>
+        <label><input type="checkbox" id="notify-cal" checked>일정 임박</label>
+        <button id="notify-test">미리보기</button>
       </div>
 
       <div class="btn-row quit-row">

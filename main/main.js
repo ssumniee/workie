@@ -13,8 +13,11 @@ let tray = null;
 let tracker = null;
 
 // ---------- 알림 (아이콘 = 현재 펫) ----------
-function notify(title, body) {
-  if (readConfig().notify === false) return;
+// 종류별로 켜고 끈다: done 답변 도착 · cal 일정 임박. 매핑에 없는 종류(미리보기 'test')는 항상 표시.
+const NOTIFY_KEYS = { done: 'notifyDone', cal: 'notifyCal' };
+
+function notify(type, title, body) {
+  if (readConfig()[NOTIFY_KEYS[type]] === false) return;
   const opts = { title, body };
   const dataUrl = readConfig().petIcon;
   if (dataUrl) {
@@ -112,7 +115,7 @@ function startTracker() {
   const push = () => win && !win.isDestroyed() && win.webContents.send('sessions:update', tracker.snapshot());
   tracker.on('update', push);
   tracker.on('done', done => {
-    notify('답변 도착 🔔', `${done.label} — ${Math.round(done.durationMs / 1000)}초 작업 완료`);
+    notify('done', '답변 도착 🔔', `${done.label} — ${Math.round(done.durationMs / 1000)}초 작업 완료`);
     if (win && !win.isDestroyed()) win.webContents.send('sessions:done', done);
   });
 }
@@ -130,7 +133,7 @@ async function refreshCalendar() {
     const cfg = readConfig();
     const status = await authStatus();
     const ids = (cfg.calendars || []).map(c => c.id);
-    calCache = (cfg.calendarOn && status === 3 && ids.length)
+    calCache = (status === 3 && ids.length)
       ? { ...await todayEvents(ids), status }
       : { events: [], status };
   } finally { calFetching = false; }
@@ -146,7 +149,7 @@ ipcMain.handle('config:get', () => ({ ...readConfig(), roots: getRoots() }));
 ipcMain.handle('config:set', (_e, patch) => {
   const next = writeConfig(patch);
   if (patch.roots) tracker.setRoots(getRoots());
-  if ('calendarOn' in patch || 'calendars' in patch) refreshCalendar();
+  if ('calendars' in patch) refreshCalendar();
   return { ...next, roots: getRoots() };
 });
 ipcMain.handle('calendar:list', async () => {
@@ -155,9 +158,6 @@ ipcMain.handle('calendar:list', async () => {
   return r;
 });
 ipcMain.handle('calendar:get', () => calCache);
-ipcMain.handle('calendar:status', () => authStatus());
-ipcMain.on('calendar:open-privacy', () =>
-  shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars'));
 ipcMain.handle('sessions:get', () => tracker.snapshot());
 ipcMain.handle('pets:list', () => scanPets());
 ipcMain.handle('pets:data', (_e, id) => petData(id));
@@ -174,7 +174,7 @@ ipcMain.on('mouse:interactive', (_e, interactive) => {
   forceInteractive = !!interactive;
   pollCursor();
 });
-ipcMain.on('notify', (_e, { title, body }) => notify(title, body));
+ipcMain.on('notify', (_e, { type, title, body }) => notify(type, title, body));
 ipcMain.on('drag:at', (_e, { x, y }) => {
   // 드래그 중 커서의 절대 좌표로 디스플레이 이탈 감지
   if (!win) return;

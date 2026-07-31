@@ -13,6 +13,7 @@ function showSettings(on) {
   $('#view-main').hidden = on;
   $('#view-settings').hidden = !on;
   if (on) { renderPetCurrent(); renderRoots(); renderCalSettings(); }
+  else renderCal(); // 설정에서 바꾼 캘린더 연결 상태를 패널에 반영
 }
 $('#open-settings').addEventListener('click', () => showSettings(true));
 $('#back-main').addEventListener('click', () => showSettings(false));
@@ -161,8 +162,7 @@ function onGoalChange() {
     }
     if (S.cfg.celebrated !== todayStr()) {
       S.cfg.celebrated = todayStr();
-      S.celebrateUntil = Date.now() + 10 * 1000;
-      api.notify('오늘 목표 달성 🎉', `${total}개 목표를 모두 완료했어요!`);
+      S.celebrateUntil = Date.now() + 10 * 1000; // 축하는 펫 점프·말풍선으로 충분 — 알림은 안 보낸다
     }
   }
   api.setConfig({ goals: S.cfg.goals, streak: S.cfg.streak, lastStreakDate: S.cfg.lastStreakDate, celebrated: S.cfg.celebrated });
@@ -170,41 +170,14 @@ function onGoalChange() {
 }
 
 // ---------- 오늘 일정 ----------
-// 상태별 분기: 권한 전 → 안내+연동하기 / 캘린더 미연결 → 안내 / 일정 없음 → 안내 / 있음 → 목록
+// 섹션은 항상 표시 (바로가기처럼) — 연결 전에는 안내 문구로 기능을 알린다.
 function renderCal() {
-  const sec = $('#cal-sec');
-  const status = S.cal.status;
-  if (status === null) { sec.hidden = true; return; } // 아직 조회 전 — 곧 push로 갱신됨
-  // 권한까지 받고 연동을 껐다면 의도한 off — 숨긴다. 연동 전이면 온보딩을 보여준다.
-  sec.hidden = !S.cfg.calendarOn && status === 3;
-  if (sec.hidden) return;
   const box = $('#cal-list');
   box.innerHTML = '';
 
-  if (status !== 3) { // 권한 허용 전 (미결정·거부)
-    const e = document.createElement('div');
-    e.className = 'empty';
-    e.textContent = status === 0
-      ? '캘린더를 연동하면 오늘 일정이 여기 보여요'
-      : '캘린더 접근이 거부돼 있어요 — 시스템 설정에서 허용해주세요';
-    const btn = document.createElement('button');
-    btn.className = 'add-goal';
-    btn.textContent = '연동하기';
-    btn.onclick = async () => {
-      if (!S.cfg.calendarOn) S.cfg = await api.setConfig({ calendarOn: true });
-      if (status !== 0) { api.openCalendarPrivacy(); return; }
-      btn.disabled = true;
-      btn.textContent = '권한 요청 중…';
-      await api.listCalendars(); // 프롬프트 트리거 — 끝나면 메인이 status를 push
-      S.cal = await api.getCalendar();
-      renderCal();
-    };
-    box.append(e, btn);
-    return;
-  }
-
-  if (!(S.cfg.calendars || []).length) {
-    box.innerHTML = '<div class="empty">연결된 캘린더가 없어요 — 설정 → 캘린더에서 추가해주세요</div>';
+  // 연결 전이든 권한이 없든 안내는 하나로 — 자세한 처리는 설정에서
+  if (!(S.cfg.calendars || []).length || S.cal.status !== 3) {
+    box.innerHTML = '<div class="empty">설정에서 캘린더를 연결하면 오늘 일정이 여기 보여요</div>';
     return;
   }
 
@@ -441,51 +414,13 @@ $('#fav-add').addEventListener('click', () => showPicker(true));
 $('#picker-back').addEventListener('click', () => showPicker(false));
 
 // ---------- 캘린더 설정 ----------
-// 바로가기와 같은 문법: 추가한 캘린더만 목록에 보이고(✕로 삭제),
-// '추가'를 누르면 피커에서 고른다. 선택은 config.calendars([{id,title,source}])에 저장.
-let calSettingsSeq = 0; // 토글 연타 시 늦게 온 응답이 화면을 덮지 않게
-async function renderCalSettings() {
-  const seq = ++calSettingsSeq;
+// AI 세션 감지와 같은 문법: 연결된 캘린더 목록(✕로 삭제) + 추가 버튼.
+// 연결된 캘린더가 하나라도 있으면 기능이 켜진 것 — 별도 on/off 없음.
+// 권한은 추가(피커 진입) 과정에서 자연히 요청된다. config.calendars([{id,title,source}])에 저장.
+function renderCalSettings() {
   const box = $('#cal-cals');
-  $('#cal-on').checked = !!S.cfg.calendarOn;
-  $('#cal-add').hidden = true;
   box.innerHTML = '';
-  if (!S.cfg.calendarOn) return;
-
-  // 권한이 없으면 목록 자리에 '연동하기' 버튼 — 미결정이면 권한 프롬프트,
-  // 이미 거부됐으면 시스템 설정의 캘린더 권한 화면을 연다
-  const status = await api.calendarStatus(); // 0 미결정 · 2 거부 · 3 허용
-  if (seq !== calSettingsSeq) return;
-  if (status !== 3) {
-    const btn = document.createElement('button');
-    btn.className = 'add-goal';
-    btn.textContent = '연동하기';
-    btn.onclick = async () => {
-      if (status === 0) {
-        btn.disabled = true;
-        btn.textContent = '권한 요청 중…';
-        await api.listCalendars(); // 프롬프트 트리거, 응답까지 대기
-      } else {
-        api.openCalendarPrivacy();
-      }
-      renderCalSettings();
-    };
-    box.appendChild(btn);
-    const e = document.createElement('div');
-    e.className = 'empty';
-    e.textContent = status === 0
-      ? '캘린더를 읽을 권한이 필요해요'
-      : '접근이 거부돼 있어요 — 시스템 설정에서 허용 후 다시 열어주세요';
-    box.appendChild(e);
-    return;
-  }
-
-  $('#cal-add').hidden = false;
   const cals = S.cfg.calendars || [];
-  if (!cals.length) {
-    box.innerHTML = '<div class="empty">추가를 눌러 보여줄 캘린더를 골라주세요</div>';
-    return;
-  }
   cals.forEach(c => {
     const row = document.createElement('div');
     row.className = 'cal-row';
@@ -504,12 +439,8 @@ async function renderCalSettings() {
   });
 }
 
-$('#cal-on').addEventListener('change', async e => {
-  S.cfg = await api.setConfig({ calendarOn: e.target.checked });
-  renderCalSettings();
-});
-
 // 캘린더 피커: 설정 ↔ 피커 전환. 여러 개를 연달아 추가할 수 있게 열려 있는다.
+// 권한이 미결정이면 피커의 목록 조회가 권한 프롬프트를 자연히 띄운다.
 function showCalPicker(on) {
   $('#view-settings').hidden = on;
   $('#view-cal-picker').hidden = !on;
@@ -523,7 +454,7 @@ async function loadCalPicker() {
   const r = await api.listCalendars();
   box.innerHTML = '';
   if (r.denied || !r.calendars) {
-    box.innerHTML = '<div class="empty">캘린더 접근 권한이 필요해요. 시스템 설정 → 개인정보 보호 및 보안 → 캘린더에서 Workie를 허용한 뒤 다시 열어주세요</div>';
+    box.innerHTML = '<div class="empty">캘린더 목록을 보려면 시스템 설정 → 개인정보 보호 → 캘린더에서 Workie를 허용해주세요</div>';
     return;
   }
   const added = new Set((S.cfg.calendars || []).map(c => c.id));
@@ -654,12 +585,13 @@ $('#add-root').addEventListener('click', async () => {
   $('#new-root').value = '';
   renderRoots();
 });
-$('#notify').addEventListener('change', async e => { S.cfg = await api.setConfig({ notify: e.target.checked }); });
+$('#notify-done').addEventListener('change', async e => { S.cfg = await api.setConfig({ notifyDone: e.target.checked }); });
+$('#notify-cal').addEventListener('change', async e => { S.cfg = await api.setConfig({ notifyCal: e.target.checked }); });
 $('#swap-run').addEventListener('change', async e => { S.cfg = await api.setConfig({ swapRun: e.target.checked }); });
 $('#track-activity').addEventListener('change', async e => { S.cfg = await api.setConfig({ trackActivity: e.target.checked }); });
 $('#quit').addEventListener('click', () => api.quit());
 $('#notify-test').addEventListener('click', () => {
-  api.notify('답변 도착 🔔', 'workie — 1분 32초 작업 완료');
+  api.notify('test', '답변 도착 🔔', 'workie — 1분 32초 작업 완료'); // 미리보기는 체크와 무관하게 항상
   S.alertUntil = Date.now() + 5 * 1000; // 펫 반응도 함께 미리보기
   behaviorTick();
 });
