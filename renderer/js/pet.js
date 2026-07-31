@@ -318,9 +318,22 @@ function sendHitRegions() {
 }
 
 // ---------- 쓰담쓰담: 펫 위에서 마우스를 좌우로 문지르면 좋아한다 ----------
-// 문지르는 동안엔 계속 이어진다 — 왕복할 때마다 반응 시간이 연장되고 하트가 나온다.
-const PAT_LINES = ['헤헤, 간지러워요 😊', '쓰담쓰담 최고예요 💜', '기분 좋아요~', '한 번만 더요!'];
+// 문지르는 동안엔 계속 이어진다 — 왕복할 때마다 반응 시간이 연장되고 하트가 나오고,
+// 오래 쓰다듬으면 몇 초에 한 번씩 새 문구가 나온다.
+const PAT_LINES = [
+  '헤헤, 간지러워요 😊', '쓰담쓰담 최고예요 💜', '기분 좋아요~', '한 번만 더요!',
+  '녹아내릴 것 같아요 🫠', '오늘 최고의 순간이에요', '더 더!', '행복해요…'
+];
+const PAT_LINE_MS = 4000; // 쓰다듬는 동안 문구 갱신 간격
 let rubDir = 0, rubTurns = 0, rubLastX = 0, rubLastT = 0, lastHeartAt = 0;
+let lastPatLineAt = 0, lastPatLineIdx = -1;
+
+function patLine() {
+  let i;
+  do { i = Math.floor(Math.random() * PAT_LINES.length); } while (i === lastPatLineIdx);
+  lastPatLineIdx = i;
+  return PAT_LINES[i];
+}
 
 $('#pet-body').addEventListener('mousemove', e => {
   if (S.dragging) return;
@@ -337,6 +350,10 @@ $('#pet-body').addEventListener('mousemove', e => {
     if (now < S.patUntil) {
       S.patUntil = now + 1500; // 문지르는 동안 계속 연장
       if (now - lastHeartAt > 250) { lastHeartAt = now; spawnHearts(1); }
+      if (now - lastPatLineAt > PAT_LINE_MS) { // 오래 쓰다듬으면 문구도 새로
+        lastPatLineAt = now;
+        showBubble(patLine(), 3000);
+      }
     } else if (rubTurns >= 4) { // 좌우 두 번 왕복이면 쓰담쓰담 시작
       rubTurns = 0;
       startPat();
@@ -346,10 +363,12 @@ $('#pet-body').addEventListener('mousemove', e => {
 });
 
 function startPat() {
-  S.patUntil = Date.now() + 2000;
+  const now = Date.now();
+  S.patUntil = now + 2000;
+  lastPatLineAt = now;
   behaviorTick(); // 상태 전환(말풍선 정리)을 먼저 — 그 뒤에 띄우는 말풍선이 살아남게
   spawnHearts(4);
-  showBubble(PAT_LINES[Math.floor(Math.random() * PAT_LINES.length)], 3000);
+  showBubble(patLine(), 3000);
 }
 
 const HEART_CHARS = ['💗', '💜', '💛'];
