@@ -5,12 +5,11 @@
    2. 스테이지 & 펫 배치
    3. 펫 상태 애니메이션 (내장 👾 / 스프라이트)
    4. 내장 펫 소품 (노트북·알림 뱃지·반짝이)
-   5. 토스트 알림
-   6. 패널 컨테이너 (스크롤바·타이포·섹션)
-   7. 공통 행 요소 (item·goal·root-row·아이콘·입력)
-   8. 추가 대상 피커
-   9. 설정 화면 (펫 썸네일·슬라이더)
-   10. 버튼 & 툴팁
+   5. 패널 컨테이너 (스크롤바·타이포·섹션)
+   6. 공통 행 요소 (item·goal·root-row·아이콘·입력)
+   7. 추가 대상 피커
+   8. 설정 화면 (펫 썸네일·슬라이더)
+   9. 버튼 & 툴팁
    ============================================================ */
 
 /* ---------- 1. 기본 ---------- */
@@ -113,22 +112,7 @@ body.state-meeting #meeting-mark { display: block; }
 #sparkles circle:nth-child(3) { animation-delay: .8s; }
 @keyframes tw { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 
-/* ---------- 5. 토스트 알림 ---------- */
-#toasts {
-  position: absolute; top: 14px; right: 16px; z-index: 10;
-  display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
-}
-.toast {
-  background: color-mix(in srgb, var(--accent) 8%, rgba(34,34,40,0.96)); color: #eee;
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 12px; padding: 11px 15px; font-size: 12.5px; line-height: 1.45;
-  max-width: 320px; cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-  opacity: 0; transform: translateX(16px); transition: opacity .3s, transform .3s;
-}
-.toast.in { opacity: 1; transform: translateX(0); }
-
-/* ---------- 6. 패널 컨테이너 ---------- */
+/* ---------- 5. 패널 컨테이너 ---------- */
 #panel {
   position: absolute; width: 320px; max-height: 480px;
   display: none;
@@ -170,7 +154,7 @@ body.panel-open #panel { display: block; }
   color: color-mix(in srgb, var(--accent) 75%, #fff);
 }
 
-/* ---------- 7. 공통 행 요소 ---------- */
+/* ---------- 6. 공통 행 요소 ---------- */
 /* pill 행 (바로가기·세션 목록) */
 .item {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
@@ -301,7 +285,7 @@ input.setting {
   border-radius: 8px; color: #eee; padding: 7px 9px; font-size: 12px; outline: none;
 }
 
-/* ---------- 8. 추가 대상 피커 ---------- */
+/* ---------- 7. 추가 대상 피커 ---------- */
 .picker-group {
   font-size: 10px; font-weight: 700; color: #7a7a85;
   text-transform: uppercase; letter-spacing: 0.5px;
@@ -328,7 +312,7 @@ input.setting {
 }
 .url-add button:hover { background: rgba(255,255,255,0.18); }
 
-/* ---------- 9. 설정 화면 ---------- */
+/* ---------- 8. 설정 화면 ---------- */
 .pet-thumb {
   width: 30px; height: 33px; flex-shrink: 0; border-radius: 6px;
   background-color: rgba(255,255,255,0.06);
@@ -349,7 +333,7 @@ input.setting {
 }
 #pet-scale-val { font-size: 12px; color: #9a9aa5; min-width: 34px; text-align: right; flex-shrink: 0; }
 
-/* ---------- 10. 버튼 & 툴팁 ---------- */
+/* ---------- 9. 버튼 & 툴팁 ---------- */
 button {
   background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
   border-radius: 8px; color: #eee; padding: 6px 10px; font-size: 12px; cursor: pointer;

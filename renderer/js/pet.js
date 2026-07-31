@@ -280,20 +280,8 @@ function updateBubbleForState() {
   }
 }
 
-// ---------- 토스트 알림 (화면 우상단, 항상 표시 보장) ----------
-function showToast(text, ms = 8000) {
-  const box = $('#toasts');
-  const t = document.createElement('div');
-  t.className = 'toast';
-  t.textContent = text;
-  t.onclick = () => t.remove();
-  box.appendChild(t);
-  requestAnimationFrame(() => t.classList.add('in'));
-  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 350); }, ms);
-}
-
 // ---------- 마우스: 클릭 통과 제어 ----------
-// 클릭 가능 영역(펫·패널·토스트)의 창 좌표를 메인에 보내고,
+// 클릭 가능 영역(펫·패널)의 창 좌표를 메인에 보내고,
 // 메인이 커서 폴링으로 창의 클릭 통과를 전환한다. (forward 모드는 타 앱 드래그&드롭을 방해)
 let lastRegionsJson = '';
 function sendHitRegions() {
@@ -304,11 +292,6 @@ function sendHitRegions() {
   if (S.panelOpen) {
     const b = $('#panel').getBoundingClientRect();
     regions.push({ x: b.x, y: b.y, w: b.width, h: b.height });
-  }
-  const t = $('#toasts');
-  if (t.childElementCount) {
-    const b = t.getBoundingClientRect();
-    regions.push({ x: b.x - pad, y: b.y - pad, w: b.width + pad * 2, h: b.height + pad * 2 });
   }
   const json = JSON.stringify(regions);
   if (json !== lastRegionsJson) {

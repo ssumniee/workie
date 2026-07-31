@@ -15,6 +15,9 @@ if (!fs.existsSync(plist)) process.exit(0); // electron 바이너리 미설치 (
 
 const DESC = 'Workie가 오늘 일정을 표시하고 회의 시작 전에 알려주기 위해 캘린더를 읽습니다.';
 const KEYS = ['NSCalendarsUsageDescription', 'NSCalendarsFullAccessUsageDescription'];
+// 네이티브 알림이 'Electron' 이름으로 나가지 않게 dev 번들 이름도 교체
+// (번들 id는 그대로 둔다 — 바꾸면 이미 허가한 캘린더 권한이 초기화됨)
+const NAMES = { CFBundleName: 'Workie', CFBundleDisplayName: 'Workie' };
 
 try {
   let changed = false;
@@ -23,6 +26,14 @@ try {
       execFileSync('plutil', ['-extract', key, 'raw', plist], { stdio: 'pipe' });
     } catch {
       execFileSync('plutil', ['-insert', key, '-string', DESC, plist]);
+      changed = true;
+    }
+  }
+  for (const [key, val] of Object.entries(NAMES)) {
+    let cur = null;
+    try { cur = execFileSync('plutil', ['-extract', key, 'raw', plist], { stdio: 'pipe' }).toString().trim(); } catch { }
+    if (cur !== val) {
+      execFileSync('plutil', ['-replace', key, '-string', val, plist]);
       changed = true;
     }
   }

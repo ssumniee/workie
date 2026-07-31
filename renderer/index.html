@@ -7,8 +7,6 @@
 <body class="state-idle">
 <div id="stage">
 
-  <div id="toasts" class="hit"></div>
-
   <div id="panel" class="hit">
 
     <div id="view-main">
@@ -90,8 +88,8 @@
       <input class="setting" id="new-root" placeholder="감지할 로그 폴더 경로 (예: ~/my-tool/logs)">
       <div class="btn-row">
         <button id="add-root" class="add-goal">추가</button>
-        <button id="toast-test">알림 미리보기</button>
-        <label><input type="checkbox" id="notify" checked>답변 도착 알림</label>
+        <button id="notify-test">알림 미리보기</button>
+        <label data-tip="답변 도착·목표 달성·일정 임박 알림"><input type="checkbox" id="notify" checked>알림</label>
       </div>
 
       <div class="btn-row quit-row">

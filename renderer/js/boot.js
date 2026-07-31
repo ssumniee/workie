@@ -15,9 +15,8 @@ api.onSessions(s => {
   updateBubbleForState();
 });
 
-// 답변 도착: 토스트 + 네이티브 알림(가능한 경우) + 잠깐 신나는 점프
-api.onDone(done => {
-  showToast(`🔔 ${done.label} 답변 도착 · ${fmtDur(done.durationMs)} 작업`);
+// 답변 도착: 네이티브 알림(메인이 발송) + 잠깐 신나는 점프
+api.onDone(() => {
   S.alertUntil = Date.now() + 10 * 1000;
   behaviorTick();
 });
@@ -32,7 +31,7 @@ api.onCalendar(data => {
   if (S.panelOpen) renderCal();
 });
 
-// 일정 임박 알림: 시작 10분 전에 한 번 (토스트 + 네이티브 알림 + 펫 점프)
+// 일정 임박 알림: 시작 10분 전에 한 번 (네이티브 알림 + 펫 점프·말풍선)
 const calNotified = new Set();
 setInterval(() => {
   if (!S.cfg.calendarOn) return;
@@ -47,7 +46,6 @@ setInterval(() => {
       S.alertUntil = now + 8000;
       behaviorTick(); // 상태 전환(말풍선 정리)을 먼저 — 그 뒤 말풍선이 살아남게
       showBubble(`곧 일정이 있어요! ${ev.title}`, 8000);
-      showToast(`📅 ${min}분 뒤 · ${ev.title}`);
       api.notify('일정 임박 📅', `${min}분 뒤 · ${ev.title}`);
     }
   }
