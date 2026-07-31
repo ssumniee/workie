@@ -75,8 +75,9 @@ npm run dist       # dist/ 아래에 dmg 생성 (Apple Silicon + Intel)
   `xattr -cr "/Applications/Workie.app"` 후 열면 됩니다.
 - 경고 없이 배포하려면 Apple Developer Program(연 $99) 가입 후
   코드 서명 + 공증(notarize)이 필요해요.
-- 앱 아이콘을 `swift build/icon-from-emoji.swift`로 만들면 Apple 이모지(👾)가 들어가는데,
-  이건 Apple 저작물이라 **공개 배포 전에는 자체 아이콘으로 교체 필요** (픽셀 인베이더 버전이 기본).
+- 기본 아이콘은 자체 도안 픽셀 외계인 (`swift build/icon-pixel.swift`로 재생성).
+  `build/icon-from-emoji.swift`로 Apple 이모지(👾) 버전도 만들 수 있지만
+  Apple 저작물이라 **개인용으로만** — 공개 배포 금지.
 
 ## 프로젝트 구조
 
