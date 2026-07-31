@@ -117,10 +117,11 @@ let calFetching = false;
 
 async function refreshCalendar() {
   const cfg = readConfig();
-  if (!cfg.calendarOn) { calCache = { events: [], denied: false }; return pushCalendar(); }
+  const ids = (cfg.calendars || []).map(c => c.id);
+  if (!cfg.calendarOn || !ids.length) { calCache = { events: [], denied: false }; return pushCalendar(); }
   if (calFetching) return;
   calFetching = true;
-  try { calCache = await todayEvents(cfg.calendarIds ?? null); }
+  try { calCache = await todayEvents(ids); }
   finally { calFetching = false; }
   pushCalendar();
 }
@@ -134,7 +135,7 @@ ipcMain.handle('config:get', () => ({ ...readConfig(), roots: getRoots() }));
 ipcMain.handle('config:set', (_e, patch) => {
   const next = writeConfig(patch);
   if (patch.roots) tracker.setRoots(getRoots());
-  if ('calendarOn' in patch || 'calendarIds' in patch) refreshCalendar();
+  if ('calendarOn' in patch || 'calendars' in patch) refreshCalendar();
   return { ...next, roots: getRoots() };
 });
 ipcMain.handle('calendar:list', () => listCalendars());

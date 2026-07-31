@@ -335,11 +335,11 @@ input.setting {
 #pets-list .empty { grid-column: 1 / -1; }
 .pet-tile {
   height: 46px; border-radius: 10px;
-  border: 1px solid transparent; /* 평소엔 배경·보더 없이 스프라이트만 — 호버/선택 시에만 드러남 */
+  background: rgba(255,255,255,0.06); border: 1px solid transparent;
   display: flex; align-items: center; justify-content: center;
   cursor: pointer; font-size: 24px;
 }
-.pet-tile:hover { background: rgba(255,255,255,0.1); }
+.pet-tile:hover { background: rgba(255,255,255,0.12); }
 .pet-tile .pet-thumb { /* 타일에 꽉 차게 확대, 썸네일 자체 배경도 제거 */
   width: 40px; height: 43px; background-size: 320px 390px; background-color: transparent;
 }

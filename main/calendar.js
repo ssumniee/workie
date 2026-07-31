@@ -83,9 +83,9 @@ async function listCalendars() {
   return await runJxa(['calendars'], 150000) || { denied: true };
 }
 
-// 오늘 일정 (ids: 선택된 캘린더 id 배열, null이면 전체)
+// 오늘 일정 (ids: 추가된 캘린더 id 배열)
 async function todayEvents(ids) {
-  const r = await runJxa(['events', JSON.stringify(ids ?? null)], 20000);
+  const r = await runJxa(['events', JSON.stringify(ids || [])], 20000);
   if (!r) return { events: [], denied: false };
   if (r.denied) return { events: [], denied: true };
   return { events: (r.events || []).sort((a, b) => a.start - b.start), denied: false };

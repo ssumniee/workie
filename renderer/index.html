@@ -41,6 +41,14 @@
       <div id="fav-picker-list" class="picker-list"><div class="empty">불러오는 중…</div></div>
     </div>
 
+    <div id="view-cal-picker" hidden>
+      <div class="btn-row view-back">
+        <button id="cal-picker-back">⬅️ 뒤로</button>
+      </div>
+      <h2>추가할 캘린더 선택</h2>
+      <div id="cal-picker-list" class="picker-list"><div class="empty">불러오는 중…</div></div>
+    </div>
+
     <div id="view-settings" hidden>
       <div class="btn-row view-back">
         <button id="back-main">⬅️ 뒤로</button>
@@ -66,9 +74,9 @@
       <h2>캘린더</h2>
       <div class="btn-row misc-row">
         <label data-tip="오늘 일정 표시 · 10분 전 알림 · 일정 중엔 회의 모습"><input type="checkbox" id="cal-on">캘린더 연동</label>
-        <button id="cal-test" data-tip="임박 알림 → 회의 중 모습을 30초간 시연">일정 미리보기</button>
       </div>
       <div id="cal-cals"></div>
+      <button id="cal-add" class="add-goal" hidden>추가</button>
 
       <h2>AI 세션 감지</h2>
       <div id="roots-list"></div>

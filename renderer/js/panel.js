@@ -19,6 +19,7 @@ $('#back-main').addEventListener('click', () => showSettings(false));
 
 function panelOpenChanged() {
   if (S.panelOpen) {
+    $('#view-cal-picker').hidden = true; // 피커를 연 채 패널을 닫았다 열어도 메인부터
     showPicker(false);
     showSettings(false);
     renderGoals();
@@ -405,43 +406,35 @@ $('#fav-add').addEventListener('click', () => showPicker(true));
 $('#picker-back').addEventListener('click', () => showPicker(false));
 
 // ---------- 캘린더 설정 ----------
-// 연동을 켜면 캘린더 목록을 불러온다 (최초엔 macOS 권한 프롬프트가 뜸).
-// calendarIds가 null이면 전체 — 새로 생기는 캘린더도 자동 포함.
-let calSettingsSeq = 0; // 토글 연타 시 늦게 온 응답이 화면을 덮지 않게
-async function renderCalSettings() {
+// 바로가기와 같은 문법: 추가한 캘린더만 목록에 보이고(✕로 삭제),
+// '추가'를 누르면 피커에서 고른다. 선택은 config.calendars([{id,title,source}])에 저장.
+function renderCalSettings() {
   const box = $('#cal-cals');
   $('#cal-on').checked = !!S.cfg.calendarOn;
-  $('#cal-test').disabled = !S.cfg.calendarOn; // 회의 중 모습은 연동이 켜져야 보임
+  $('#cal-add').hidden = !S.cfg.calendarOn;
   box.innerHTML = '';
   if (!S.cfg.calendarOn) return;
-  const seq = ++calSettingsSeq;
-  box.innerHTML = '<div class="empty">캘린더 목록 불러오는 중… (처음엔 권한 요청이 떠요)</div>';
-  const r = await api.listCalendars();
-  if (seq !== calSettingsSeq) return;
-  box.innerHTML = '';
-  if (r.denied || !r.calendars) {
-    box.innerHTML = '<div class="empty">캘린더 접근 권한이 필요해요. 시스템 설정 → 개인정보 보호 및 보안 → 캘린더에서 Workie를 허용한 뒤 이 화면을 다시 열어주세요</div>';
+  const cals = S.cfg.calendars || [];
+  if (!cals.length) {
+    box.innerHTML = '<div class="empty">추가를 눌러 보여줄 캘린더를 골라주세요</div>';
     return;
   }
-  const selected = S.cfg.calendarIds; // null = 전체
-  for (const c of r.calendars) {
-    const row = document.createElement('label');
+  cals.forEach(c => {
+    const row = document.createElement('div');
     row.className = 'cal-row';
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.dataset.id = c.id;
-    cb.checked = !Array.isArray(selected) || selected.includes(c.id);
-    cb.onchange = async () => {
-      const ids = [...box.querySelectorAll('input:checked')].map(i => i.dataset.id);
-      S.cfg = await api.setConfig({ calendarIds: ids });
-    };
     const t = document.createElement('span');
     t.className = 'cal-title'; t.textContent = c.title;
     const s = document.createElement('span');
     s.className = 'meta'; s.textContent = c.source;
-    row.append(cb, t, s);
+    const del = document.createElement('button');
+    del.className = 'del'; del.textContent = '✕';
+    del.onclick = async () => {
+      S.cfg = await api.setConfig({ calendars: cals.filter(x => x.id !== c.id) });
+      renderCalSettings();
+    };
+    row.append(t, s, del);
     box.appendChild(row);
-  }
+  });
 }
 
 $('#cal-on').addEventListener('change', async e => {
@@ -449,29 +442,52 @@ $('#cal-on').addEventListener('change', async e => {
   renderCalSettings();
 });
 
-// 일정 미리보기: 가짜 일정을 넣어 임박 알림 → 회의 중 모습을 30초간 시연
-$('#cal-test').addEventListener('click', () => {
-  const now = Date.now();
-  S.cal = {
-    denied: false,
-    events: [
-      { title: '디자인 리뷰', start: now - 10 * 60000, end: now + 20 * 60000, allDay: false, cal: '미리보기' },
-      { title: '팀 스탠드업', start: now + 8 * 60000, end: now + 38 * 60000, allDay: false, cal: '미리보기' }
-    ]
-  };
-  // 임박 알림 타이머(boot.js)가 가짜 일정에 중복 발동하지 않게 선점
-  S.cal.events.forEach(ev => calNotified.add(ev.title + '|' + ev.start));
-  S.alertUntil = now + 6000;
-  behaviorTick(); // 6초 점프 후엔 진행 중 일정 때문에 자연히 회의 중 모습으로
-  showBubble('곧 일정이 있어요! 팀 스탠드업', 6000);
-  showToast('📅 8분 뒤 · 팀 스탠드업');
-  renderCal(); // 메인 화면의 오늘 일정에도 '진행 중' 하이라이트가 보이게
-  setTimeout(async () => { // 실제 데이터로 복원
-    S.cal = await api.getCalendar();
-    behaviorTick();
-    renderCal();
-  }, 30000);
-});
+// 캘린더 피커: 설정 ↔ 피커 전환. 여러 개를 연달아 추가할 수 있게 열려 있는다.
+function showCalPicker(on) {
+  $('#view-settings').hidden = on;
+  $('#view-cal-picker').hidden = !on;
+  if (on) loadCalPicker();
+  else renderCalSettings();
+}
+
+async function loadCalPicker() {
+  const box = $('#cal-picker-list');
+  box.innerHTML = '<div class="empty">불러오는 중… (처음엔 권한 요청이 떠요)</div>';
+  const r = await api.listCalendars();
+  box.innerHTML = '';
+  if (r.denied || !r.calendars) {
+    box.innerHTML = '<div class="empty">캘린더 접근 권한이 필요해요. 시스템 설정 → 개인정보 보호 및 보안 → 캘린더에서 Workie를 허용한 뒤 다시 열어주세요</div>';
+    return;
+  }
+  const added = new Set((S.cfg.calendars || []).map(c => c.id));
+  const remain = r.calendars.filter(c => !added.has(c.id));
+  if (!remain.length) {
+    box.innerHTML = '<div class="empty">추가할 수 있는 캘린더를 모두 추가했어요</div>';
+    return;
+  }
+  let lastSource = null;
+  for (const c of remain) {
+    if (c.source !== lastSource) { // 계정(소스)별 그룹 헤더
+      lastSource = c.source;
+      const h = document.createElement('div');
+      h.className = 'picker-group'; h.textContent = c.source;
+      box.appendChild(h);
+    }
+    const d = document.createElement('div');
+    d.className = 'item clickable';
+    const l = document.createElement('span');
+    l.className = 'label'; l.textContent = c.title;
+    d.appendChild(l);
+    d.onclick = async () => {
+      S.cfg = await api.setConfig({ calendars: [...(S.cfg.calendars || []), c] });
+      d.remove(); // 피커는 열어둔 채 — 연달아 추가
+    };
+    box.appendChild(d);
+  }
+}
+
+$('#cal-add').addEventListener('click', () => showCalPicker(true));
+$('#cal-picker-back').addEventListener('click', () => showCalPicker(false));
 
 // ---------- 감시 폴더 ----------
 function renderRoots() {
