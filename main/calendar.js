@@ -78,6 +78,19 @@ function runJxa(args, timeout) {
   });
 }
 
+// 권한 상태만 조회 (프롬프트를 띄우지 않음) — 0 미결정 · 1 제한 · 2 거부 · 3 허용
+async function authStatus() {
+  const r = await new Promise(resolve => {
+    execFile('osascript', ['-l', 'JavaScript', '-e',
+      'ObjC.import("EventKit"); JSON.stringify({ s: Number($.EKEventStore.authorizationStatusForEntityType(0)) })'
+    ], { timeout: 10000 }, (err, out) => {
+      if (err) return resolve(null);
+      try { resolve(JSON.parse(out)); } catch { resolve(null); }
+    });
+  });
+  return r ? r.s : 2;
+}
+
 // 캘린더 목록 (설정 화면에서 호출 — 최초엔 권한 프롬프트가 뜨므로 넉넉한 타임아웃)
 async function listCalendars() {
   return await runJxa(['calendars'], 150000) || { denied: true };
@@ -91,4 +104,4 @@ async function todayEvents(ids) {
   return { events: (r.events || []).sort((a, b) => a.start - b.start), denied: false };
 }
 
-module.exports = { listCalendars, todayEvents };
+module.exports = { authStatus, listCalendars, todayEvents };

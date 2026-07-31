@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('api', {
   onCpu: cb => ipcRenderer.on('cpu:update', (_e, load) => cb(load)),
   onActivity: cb => ipcRenderer.on('activity:update', (_e, data) => cb(data)),
   listCalendars: () => ipcRenderer.invoke('calendar:list'),
+  calendarStatus: () => ipcRenderer.invoke('calendar:status'),
+  openCalendarPrivacy: () => ipcRenderer.send('calendar:open-privacy'),
   getCalendar: () => ipcRenderer.invoke('calendar:get'),
   onCalendar: cb => ipcRenderer.on('calendar:update', (_e, data) => cb(data)),
   listPets: () => ipcRenderer.invoke('pets:list'),

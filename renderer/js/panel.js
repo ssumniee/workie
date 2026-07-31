@@ -415,12 +415,44 @@ $('#picker-back').addEventListener('click', () => showPicker(false));
 // ---------- 캘린더 설정 ----------
 // 바로가기와 같은 문법: 추가한 캘린더만 목록에 보이고(✕로 삭제),
 // '추가'를 누르면 피커에서 고른다. 선택은 config.calendars([{id,title,source}])에 저장.
-function renderCalSettings() {
+let calSettingsSeq = 0; // 토글 연타 시 늦게 온 응답이 화면을 덮지 않게
+async function renderCalSettings() {
+  const seq = ++calSettingsSeq;
   const box = $('#cal-cals');
   $('#cal-on').checked = !!S.cfg.calendarOn;
-  $('#cal-add').hidden = !S.cfg.calendarOn;
+  $('#cal-add').hidden = true;
   box.innerHTML = '';
   if (!S.cfg.calendarOn) return;
+
+  // 권한이 없으면 목록 자리에 '연동하기' 버튼 — 미결정이면 권한 프롬프트,
+  // 이미 거부됐으면 시스템 설정의 캘린더 권한 화면을 연다
+  const status = await api.calendarStatus(); // 0 미결정 · 2 거부 · 3 허용
+  if (seq !== calSettingsSeq) return;
+  if (status !== 3) {
+    const btn = document.createElement('button');
+    btn.className = 'add-goal';
+    btn.textContent = '연동하기';
+    btn.onclick = async () => {
+      if (status === 0) {
+        btn.disabled = true;
+        btn.textContent = '권한 요청 중…';
+        await api.listCalendars(); // 프롬프트 트리거, 응답까지 대기
+      } else {
+        api.openCalendarPrivacy();
+      }
+      renderCalSettings();
+    };
+    box.appendChild(btn);
+    if (status !== 0) {
+      const e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = '캘린더 접근이 거부돼 있어요. 연동하기 → 시스템 설정에서 Workie를 허용한 뒤 이 화면을 다시 열어주세요';
+      box.appendChild(e);
+    }
+    return;
+  }
+
+  $('#cal-add').hidden = false;
   const cals = S.cfg.calendars || [];
   if (!cals.length) {
     box.innerHTML = '<div class="empty">추가를 눌러 보여줄 캘린더를 골라주세요</div>';
@@ -447,8 +479,6 @@ function renderCalSettings() {
 $('#cal-on').addEventListener('change', async e => {
   S.cfg = await api.setConfig({ calendarOn: e.target.checked });
   renderCalSettings();
-  // 켜자마자 피커로 — 진입하면서 권한 프롬프트가 바로 뜨고, 허용 직후 고를 수 있다
-  if (e.target.checked) showCalPicker(true);
 });
 
 // 캘린더 피커: 설정 ↔ 피커 전환. 여러 개를 연달아 추가할 수 있게 열려 있는다.

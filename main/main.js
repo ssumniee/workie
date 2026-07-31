@@ -6,7 +6,7 @@ const { SessionTracker } = require('./sessions');
 const { petsDirs, scanPets, petData } = require('./pets');
 const { listTargets, focusTarget, systemLoad } = require('./apps');
 const { startActivityWatch } = require('./activity');
-const { listCalendars, todayEvents } = require('./calendar');
+const { authStatus, listCalendars, todayEvents } = require('./calendar');
 
 let win = null;
 let tray = null;
@@ -147,6 +147,9 @@ ipcMain.handle('config:set', (_e, patch) => {
 });
 ipcMain.handle('calendar:list', () => listCalendars());
 ipcMain.handle('calendar:get', () => calCache);
+ipcMain.handle('calendar:status', () => authStatus());
+ipcMain.on('calendar:open-privacy', () =>
+  shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars'));
 ipcMain.handle('sessions:get', () => tracker.snapshot());
 ipcMain.handle('pets:list', () => scanPets());
 ipcMain.handle('pets:data', (_e, id) => petData(id));
