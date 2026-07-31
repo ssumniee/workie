@@ -17,6 +17,11 @@
         <div id="goals"></div>
       </details>
 
+      <details class="sec" data-sec="cal" open id="cal-sec" hidden>
+        <summary>오늘 일정</summary>
+        <div id="cal-list"></div>
+      </details>
+
       <details class="sec" data-sec="favs" open>
         <summary>바로가기</summary>
         <div id="favs-list"></div>
@@ -58,6 +63,12 @@
         <label data-tip="키보드·마우스를 쓰면 펫도 같이 일해요"><input type="checkbox" id="track-activity" checked>내 활동 감지</label>
       </div>
 
+      <h2>캘린더</h2>
+      <div class="btn-row misc-row">
+        <label data-tip="오늘 일정 표시 · 10분 전 알림 · 일정 중엔 회의 모습"><input type="checkbox" id="cal-on">캘린더 연동</label>
+      </div>
+      <div id="cal-cals"></div>
+
       <h2>AI 세션 감지</h2>
       <div id="roots-list"></div>
       <input class="setting" id="new-root" placeholder="감지할 로그 폴더 경로 (예: ~/my-tool/logs)">
@@ -91,6 +102,9 @@
             <ellipse cx="58" cy="110" rx="7" ry="5" fill="#a58cf5"/>
             <ellipse cx="92" cy="110" rx="7" ry="5" fill="#a58cf5"/>
           </g>
+        </g>
+        <g id="meeting-mark">
+          <text x="120" y="36" font-size="24" text-anchor="middle">📅</text>
         </g>
         <g id="alert-mark">
           <circle cx="122" cy="26" r="12" fill="#ffc75f"/>

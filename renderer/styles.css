@@ -70,22 +70,41 @@ body:not(.sprite).state-work .pet-el { animation: floaty 2.2s ease-in-out infini
 body:not(.sprite).state-work.busy-2 .pet-el { animation-duration: 1.6s; }
 body:not(.sprite).state-work.busy-3 .pet-el { animation-duration: 1s; }
 body:not(.sprite).state-nap .pet-el { animation: floaty 5.5s ease-in-out infinite; }
+body:not(.sprite).state-meeting .pet-el { animation: floaty 4.5s ease-in-out infinite; }
 
 body.state-alert .pet-el, body.state-drag .pet-el { animation: jump 0.7s ease-in-out infinite; }
 @keyframes jump { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-16px); } }
+
+/* 쓰담쓰담: 내장 펫은 좌우로 몸을 흔들고(스프라이트는 waving 행이 대신), 하트가 떠오른다 */
+body:not(.sprite).state-pat .pet-el { animation: wiggle 0.5s ease-in-out infinite; }
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg) translateY(-3px); }
+}
+#pet-body .heart {
+  position: absolute; bottom: 55%; font-size: 15px;
+  animation: heart-up 1.6s ease-out forwards; opacity: 0; pointer-events: none;
+}
+@keyframes heart-up {
+  0% { opacity: 0; transform: translateY(6px) scale(0.6); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-46px) scale(1.15); }
+}
 
 /* 스프라이트 펫: 시트가 스스로 움직이므로 CSS 모션 최소화 */
 #pet-canvas { display: none; width: 150px; height: 163px; image-rendering: pixelated; }
 body.sprite #pet-canvas { display: block; margin: 0 auto; }
 body.sprite #pet { display: none; }
 body.sprite.state-idle .pet-el, body.sprite.state-walk .pet-el,
-body.sprite.state-nap .pet-el, body.sprite.state-work .pet-el { animation: none; }
+body.sprite.state-nap .pet-el, body.sprite.state-work .pet-el,
+body.sprite.state-meeting .pet-el { animation: none; }
 body.sprite #pet-body { transform: none !important; } /* 방향 행이 따로 있어 flip 불필요 */
 
 /* ---------- 4. 내장 펫 소품 (상태별 표시) ---------- */
-#laptop, #alert-mark, #sparkles { display: none; }
+#laptop, #alert-mark, #sparkles, #meeting-mark { display: none; }
 body.state-work #laptop { display: block; }
 body.state-alert #alert-mark, body.state-alert #sparkles { display: block; }
+body.state-meeting #meeting-mark { display: block; }
 
 #paws { animation: type 0.35s ease-in-out infinite alternate; }
 @keyframes type { from { transform: translateY(0); } to { transform: translateY(2.5px); } }
@@ -185,6 +204,19 @@ body.panel-open #panel { display: block; }
 .goal input[type=text]::placeholder { color: #6a6a75; }
 .goal.done input[type=text] { text-decoration: line-through; color: #7a7a85; }
 
+/* 오늘 일정 행 */
+.cal-time { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* 캘린더 선택 행 (설정) */
+.cal-row {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,0.06); border-radius: 10px;
+  padding: 8px 10px; margin-bottom: 5px; font-size: 12px; cursor: pointer;
+}
+.cal-row:hover { background: rgba(255,255,255,0.09); }
+.cal-row .cal-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-row .meta { color: #9a9aa5; font-size: 11px; flex-shrink: 0; }
+
 /* AI 세션 감지 폴더 행 — 같은 pill + ✕ 버튼 */
 .root-row {
   display: flex; align-items: center; gap: 8px;
@@ -197,6 +229,14 @@ body.panel-open #panel { display: block; }
   white-space: nowrap; direction: rtl; text-align: left;
 }
 .root-row .path.off { color: #6a6a75; text-decoration: line-through; }
+
+/* 드래그 정렬 핸들 (목표·바로가기 행 공통) */
+.drag-handle {
+  color: #55555f; font-size: 11px; cursor: grab;
+  flex-shrink: 0; padding: 0 1px; margin-left: -3px; /* pill 좌측 여백 보정 */
+}
+.goal:hover .drag-handle, .item:hover .drag-handle { color: #8a8a95; }
+.dragging { opacity: 0.45; }
 
 /* 행 안의 ✕/✎ 아이콘 버튼 */
 .item .del, .root-row .del { background: none; border: none; color: #6a6a75; cursor: pointer; padding: 0 2px; font-size: 13px; flex-shrink: 0; }

@@ -26,6 +26,33 @@ api.onDone(done => {
 api.onCpu(load => { S.cpuLoad = load; });
 api.onActivity(({ ratio }) => { S.activity = ratio; });
 
+// ---------- 캘린더 ----------
+api.onCalendar(data => {
+  S.cal = data;
+  if (S.panelOpen) renderCal();
+});
+
+// 일정 임박 알림: 시작 10분 전에 한 번 (토스트 + 네이티브 알림 + 펫 점프)
+const calNotified = new Set();
+setInterval(() => {
+  if (!S.cfg.calendarOn) return;
+  const now = Date.now();
+  for (const ev of S.cal.events) {
+    if (ev.allDay) continue;
+    const key = ev.title + '|' + ev.start;
+    const lead = ev.start - now;
+    if (lead > 0 && lead <= 10 * 60 * 1000 && !calNotified.has(key)) {
+      calNotified.add(key);
+      const min = Math.max(1, Math.round(lead / 60000));
+      S.alertUntil = now + 8000;
+      behaviorTick(); // 상태 전환(말풍선 정리)을 먼저 — 그 뒤 말풍선이 살아남게
+      showBubble(`곧 일정이 있어요! ${ev.title}`, 8000);
+      showToast(`📅 ${min}분 뒤 · ${ev.title}`);
+      api.notify('일정 임박 📅', `${min}분 뒤 · ${ev.title}`);
+    }
+  }
+}, 30 * 1000);
+
 // ---------- 말풍선 주기 작업 ----------
 const CUTE_LINES = [
   '오늘도 화이팅이에요!', '물 한 잔 마셨어요?', '기지개 한번 켜요~',
@@ -76,6 +103,7 @@ setInterval(() => {
 
   S.snap = await api.getSessions();
   prevActive = new Set(S.snap.active.map(a => a.label));
+  S.cal = await api.getCalendar();
 
   ensureGoals();
   renderGoals();

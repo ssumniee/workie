@@ -17,13 +17,15 @@ function rowForState(state) {
     case 'walk': return S.dir > 0 ? 'running-right' : 'running-left';
     case 'work': return 'running';
     case 'alert': case 'drag': return 'jumping';
+    case 'pat': return 'waving';
+    case 'meeting': return 'review'; // 회의 중 = 검토하는 모습
     default: return 'idle'; // idle | nap
   }
 }
 
 function spriteFps(state) {
   if (state === 'nap') return 480;
-  if (state === 'walk' || state === 'alert' || state === 'drag') return 110;
+  if (state === 'walk' || state === 'alert' || state === 'drag' || state === 'pat') return 110;
   if (state === 'work') { const t = busyTier(); return t >= 3 ? 80 : t === 2 ? 110 : 140; }
   return 140;
 }
@@ -108,7 +110,7 @@ async function updatePetIcon() {
     } else {
       const clone = $('#pet').cloneNode(true);
       // standalone SVG에는 상태 CSS가 없으므로 소품(노트북·뱃지·반짝이)은 숨긴다
-      ['laptop', 'alert-mark', 'sparkles'].forEach(id => {
+      ['laptop', 'alert-mark', 'sparkles', 'meeting-mark'].forEach(id => {
         const el = clone.querySelector('#' + id);
         if (el) el.setAttribute('style', 'display:none');
       });
@@ -212,6 +214,8 @@ function computeState() {
   const now = Date.now();
   if (S.dragging) return 'drag';
   if (now < S.alertUntil || now < S.celebrateUntil) return 'alert';
+  if (now < S.patUntil) return 'pat';
+  if (currentMeeting()) return 'meeting'; // 일정 진행 중이면 열일보다 회의가 우선
   if (S.snap.active.length > 0 || busyTier() >= 2) return 'work'; // 세션 또는 높은 시스템 부하 = 열일 중
   if (S.panelOpen) return 'idle'; // 패널 열려 있으면 얌전히 대기
   if (now > S.behavior.until) S.behavior = pickBehavior();
@@ -268,6 +272,9 @@ function hideBubble() { clearTimeout(bubbleTimer); $('#bubble').classList.remove
 function updateBubbleForState() {
   if (Date.now() < S.celebrateUntil) {
     showBubble('오늘 목표 전부 달성! 최고예요 🎉', 0);
+  } else if (S.curState === 'meeting') {
+    const m = currentMeeting();
+    showBubble(`회의 시간이에요! ${m ? m.title : ''} 🤝`, 8000); // 상태 진입 시 한 번
   } else {
     hideBubble();
   }
@@ -308,6 +315,50 @@ function sendHitRegions() {
     lastRegionsJson = json;
     api.sendHitRegions(regions);
   }
+}
+
+// ---------- 쓰담쓰담: 펫 위에서 마우스를 좌우로 문지르면 좋아한다 ----------
+const PAT_LINES = ['헤헤, 간지러워요 😊', '쓰담쓰담 최고예요 💜', '기분 좋아요~', '한 번만 더요!'];
+let rubDir = 0, rubTurns = 0, rubLastX = 0, rubLastT = 0, patCooldownUntil = 0;
+
+$('#pet-body').addEventListener('mousemove', e => {
+  if (S.dragging) return;
+  const now = Date.now();
+  if (now - rubLastT > 600) { rubTurns = 0; rubDir = 0; } // 손길이 끊기면 처음부터
+  rubLastT = now;
+  const dx = e.clientX - rubLastX;
+  rubLastX = e.clientX;
+  if (Math.abs(dx) < 3) return;
+  const dir = Math.sign(dx);
+  if (dir !== rubDir) {
+    if (rubDir !== 0) rubTurns++;
+    rubDir = dir;
+  }
+  if (rubTurns >= 4 && now > patCooldownUntil) { // 좌우 두 번 왕복이면 쓰담쓰담으로 판정
+    rubTurns = 0;
+    patCooldownUntil = now + 8000;
+    startPat();
+  }
+});
+
+function startPat() {
+  S.patUntil = Date.now() + 3000;
+  behaviorTick(); // 상태 전환(말풍선 정리)을 먼저 — 그 뒤에 띄우는 말풍선이 살아남게
+  spawnHearts();
+  showBubble(PAT_LINES[Math.floor(Math.random() * PAT_LINES.length)], 3000);
+}
+
+function spawnHearts() {
+  const body = $('#pet-body');
+  ['💗', '💜', '💛', '💗', '💜'].forEach((ch, i) => {
+    const h = document.createElement('span');
+    h.className = 'heart';
+    h.textContent = ch;
+    h.style.left = rand(12, 76) + '%';
+    h.style.animationDelay = (i * 0.16) + 's';
+    body.appendChild(h);
+    setTimeout(() => h.remove(), 1700 + i * 160);
+  });
 }
 
 // ---------- 드래그 & 클릭 ----------

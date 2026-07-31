@@ -6,6 +6,7 @@ const { SessionTracker } = require('./sessions');
 const { petsDirs, scanPets, petData } = require('./pets');
 const { listTargets, focusTarget, systemLoad } = require('./apps');
 const { startActivityWatch } = require('./activity');
+const { listCalendars, todayEvents } = require('./calendar');
 
 let win = null;
 let tray = null;
@@ -109,13 +110,35 @@ function startTracker() {
   });
 }
 
+// ---------- 캘린더 ----------
+// 오늘 일정을 주기 조회해서 렌더러에 밀어준다 (연동 꺼져 있으면 빈 목록)
+let calCache = { events: [], denied: false };
+let calFetching = false;
+
+async function refreshCalendar() {
+  const cfg = readConfig();
+  if (!cfg.calendarOn) { calCache = { events: [], denied: false }; return pushCalendar(); }
+  if (calFetching) return;
+  calFetching = true;
+  try { calCache = await todayEvents(cfg.calendarIds ?? null); }
+  finally { calFetching = false; }
+  pushCalendar();
+}
+
+function pushCalendar() {
+  if (win && !win.isDestroyed()) win.webContents.send('calendar:update', calCache);
+}
+
 // ---------- IPC ----------
 ipcMain.handle('config:get', () => ({ ...readConfig(), roots: getRoots() }));
 ipcMain.handle('config:set', (_e, patch) => {
   const next = writeConfig(patch);
   if (patch.roots) tracker.setRoots(getRoots());
+  if ('calendarOn' in patch || 'calendarIds' in patch) refreshCalendar();
   return { ...next, roots: getRoots() };
 });
+ipcMain.handle('calendar:list', () => listCalendars());
+ipcMain.handle('calendar:get', () => calCache);
 ipcMain.handle('sessions:get', () => tracker.snapshot());
 ipcMain.handle('pets:list', () => scanPets());
 ipcMain.handle('pets:data', (_e, id) => petData(id));
@@ -160,6 +183,9 @@ app.whenReady().then(() => {
   });
   // 커서 폴링으로 클릭 통과 전환 (80ms)
   setInterval(pollCursor, 80);
+  // 오늘 일정 — 시작 시 1회 + 5분마다 (자정 넘어가면 다음 날 일정으로 자연 갱신)
+  refreshCalendar();
+  setInterval(refreshCalendar, 5 * 60 * 1000);
 });
 
 app.on('window-all-closed', () => app.quit());

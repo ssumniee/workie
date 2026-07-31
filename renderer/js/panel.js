@@ -12,7 +12,7 @@ document.querySelectorAll('details.sec').forEach(d => {
 function showSettings(on) {
   $('#view-main').hidden = on;
   $('#view-settings').hidden = !on;
-  if (on) { renderPetsList(); renderRoots(); }
+  if (on) { renderPetsList(); renderRoots(); renderCalSettings(); }
 }
 $('#open-settings').addEventListener('click', () => showSettings(true));
 $('#back-main').addEventListener('click', () => showSettings(false));
@@ -23,7 +23,51 @@ function panelOpenChanged() {
     showSettings(false);
     renderGoals();
     renderFavs();
+    renderCal();
   }
+}
+
+// ---------- 공통: 드래그 정렬 ----------
+// 행 왼쪽의 ⠿ 핸들을 잡아 끌면 순서가 바뀐다. 행에는 data-i(원래 인덱스)가 필요.
+// 컨테이너는 한 번만 배선(innerHTML을 비워도 컨테이너 자체 리스너는 유지됨).
+function makeSortable(box, onReorder) {
+  if (box.dataset.sortable) return;
+  box.dataset.sortable = '1';
+  box.addEventListener('dragover', e => {
+    const drag = box.querySelector('.dragging');
+    if (!drag) return;
+    e.preventDefault();
+    const rows = [...box.querySelectorAll('[data-i]:not(.dragging)')];
+    const next = rows.find(r => e.clientY < r.getBoundingClientRect().top + r.offsetHeight / 2);
+    if (next) box.insertBefore(drag, next);
+    else if (rows.length) box.insertBefore(drag, rows[rows.length - 1].nextSibling);
+  });
+  box.addEventListener('drop', e => e.preventDefault());
+  box._onReorder = onReorder;
+}
+
+// 핸들 요소를 만들어 행에 드래그 동작을 붙인다 (draggable은 핸들을 잡았을 때만 켜짐 —
+// 행 안의 텍스트 입력 드래그 선택과 충돌하지 않게)
+function attachDragHandle(row, box) {
+  const h = document.createElement('span');
+  h.className = 'drag-handle';
+  h.textContent = '⠿';
+  h.addEventListener('mousedown', () => { row.draggable = true; });
+  h.addEventListener('click', e => e.stopPropagation()); // 잡기만 한 경우 행 클릭(포커스 이동)으로 번지지 않게
+  row.addEventListener('dragstart', e => {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', ''); // 없으면 일부 환경에서 드래그가 시작되지 않음
+    row.classList.add('dragging');
+    api.setInteractive(true); // 커서가 패널 히트 영역을 살짝 벗어나도 드래그 유지
+  });
+  row.addEventListener('dragend', () => {
+    row.classList.remove('dragging');
+    row.draggable = false;
+    api.setInteractive(false);
+    const order = [...box.querySelectorAll('[data-i]')].map(r => +r.dataset.i);
+    if (order.some((v, idx) => v !== idx)) box._onReorder(order);
+  });
+  return h;
 }
 
 // ---------- 오늘의 목표 (기본 1개 + 추가) ----------
@@ -45,16 +89,23 @@ function goalProgress() {
 
 function renderGoals() {
   const box = $('#goals');
+  makeSortable(box, order => {
+    S.cfg.goals.items = order.map(i => S.cfg.goals.items[i]);
+    api.setConfig({ goals: S.cfg.goals });
+    renderGoals();
+  });
   box.innerHTML = '';
   S.cfg.goals.items.forEach((g, i) => {
     const row = document.createElement('div');
     row.className = 'goal' + (g.done ? ' done' : '');
+    row.dataset.i = i;
     const cb = document.createElement('input');
     cb.type = 'checkbox'; cb.checked = g.done;
     const tx = document.createElement('input');
     tx.type = 'text'; tx.value = g.text; tx.placeholder = i === 0 ? '오늘의 목표' : `목표 ${i + 1}`;
     cb.onchange = () => { g.done = cb.checked; onGoalChange(); };
     tx.onchange = () => { g.text = tx.value; onGoalChange(); };
+    if (S.cfg.goals.items.length > 1) row.append(attachDragHandle(row, box));
     row.append(cb, tx);
     if (S.cfg.goals.items.length > 1) {
       const del = document.createElement('button');
@@ -112,6 +163,43 @@ function onGoalChange() {
   renderGoals();
 }
 
+// ---------- 오늘 일정 ----------
+function renderCal() {
+  const sec = $('#cal-sec');
+  sec.hidden = !S.cfg.calendarOn;
+  if (sec.hidden) return;
+  const box = $('#cal-list');
+  box.innerHTML = '';
+  if (S.cal.denied) {
+    box.innerHTML = '<div class="empty">캘린더 접근이 거부됐어요. 시스템 설정 → 개인정보 보호 및 보안 → 캘린더에서 허용해주세요</div>';
+    return;
+  }
+  const now = Date.now();
+  const evs = S.cal.events.filter(ev => ev.allDay || ev.end > now); // 끝난 일정은 숨김
+  if (!evs.length) {
+    box.innerHTML = '<div class="empty">오늘 남은 일정이 없어요</div>';
+    return;
+  }
+  for (const ev of evs) {
+    const ing = !ev.allDay && ev.start <= now;
+    const d = document.createElement('div');
+    d.className = 'item' + (ing ? ' working' : '');
+    const time = document.createElement('span');
+    time.className = 'meta cal-time';
+    time.textContent = ev.allDay ? '종일' : fmtTime(ev.start);
+    const l = document.createElement('span');
+    l.className = 'label'; l.textContent = ev.title;
+    l.title = `${ev.title} · ${ev.cal}`;
+    d.append(time, l);
+    if (ing) {
+      const m = document.createElement('span');
+      m.className = 'meta'; m.textContent = '진행 중';
+      d.append(m);
+    }
+    box.appendChild(d);
+  }
+}
+
 // ---------- 바로가기 (등록한 앱/창/크롬 탭) ----------
 function favIcon(fav) {
   const placeholder = () => {
@@ -156,6 +244,10 @@ function favLabel(fav) {
 
 function renderFavs() {
   const box = $('#favs-list');
+  makeSortable(box, async order => {
+    S.cfg = await api.setConfig({ favorites: order.map(i => (S.cfg.favorites || [])[i]) });
+    renderFavs();
+  });
   box.innerHTML = '';
   const favs = S.cfg.favorites || [];
   if (!favs.length) {
@@ -165,6 +257,8 @@ function renderFavs() {
   favs.forEach((f, i) => {
     const d = document.createElement('div');
     d.className = 'item clickable';
+    d.dataset.i = i;
+    if (favs.length > 1) d.append(attachDragHandle(d, box));
     // 아이콘 클릭 → 이모지 지정 (비우면 원래 아이콘으로)
     // img에는 ::after(툴팁)가 안 붙어서 span 래퍼에 툴팁을 단다
     const ic = document.createElement('span');
@@ -309,6 +403,50 @@ async function loadPicker() {
 
 $('#fav-add').addEventListener('click', () => showPicker(true));
 $('#picker-back').addEventListener('click', () => showPicker(false));
+
+// ---------- 캘린더 설정 ----------
+// 연동을 켜면 캘린더 목록을 불러온다 (최초엔 macOS 권한 프롬프트가 뜸).
+// calendarIds가 null이면 전체 — 새로 생기는 캘린더도 자동 포함.
+let calSettingsSeq = 0; // 토글 연타 시 늦게 온 응답이 화면을 덮지 않게
+async function renderCalSettings() {
+  const box = $('#cal-cals');
+  $('#cal-on').checked = !!S.cfg.calendarOn;
+  box.innerHTML = '';
+  if (!S.cfg.calendarOn) return;
+  const seq = ++calSettingsSeq;
+  box.innerHTML = '<div class="empty">캘린더 목록 불러오는 중… (처음엔 권한 요청이 떠요)</div>';
+  const r = await api.listCalendars();
+  if (seq !== calSettingsSeq) return;
+  box.innerHTML = '';
+  if (r.denied || !r.calendars) {
+    box.innerHTML = '<div class="empty">캘린더 접근 권한이 필요해요. 시스템 설정 → 개인정보 보호 및 보안 → 캘린더에서 Workie를 허용한 뒤 이 화면을 다시 열어주세요</div>';
+    return;
+  }
+  const selected = S.cfg.calendarIds; // null = 전체
+  for (const c of r.calendars) {
+    const row = document.createElement('label');
+    row.className = 'cal-row';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.dataset.id = c.id;
+    cb.checked = !Array.isArray(selected) || selected.includes(c.id);
+    cb.onchange = async () => {
+      const ids = [...box.querySelectorAll('input:checked')].map(i => i.dataset.id);
+      S.cfg = await api.setConfig({ calendarIds: ids });
+    };
+    const t = document.createElement('span');
+    t.className = 'cal-title'; t.textContent = c.title;
+    const s = document.createElement('span');
+    s.className = 'meta'; s.textContent = c.source;
+    row.append(cb, t, s);
+    box.appendChild(row);
+  }
+}
+
+$('#cal-on').addEventListener('change', async e => {
+  S.cfg = await api.setConfig({ calendarOn: e.target.checked });
+  renderCalSettings();
+});
 
 // ---------- 감시 폴더 ----------
 function renderRoots() {

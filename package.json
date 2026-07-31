@@ -8,6 +8,7 @@
   "scripts": {
     "start": "electron .",
     "dev": "electronmon .",
+    "postinstall": "node scripts/patch-electron-plist.js",
     "dist": "electron-builder --mac && cp build/설치안내.md 'dist/Workie 설치안내.md'"
   },
   "overrides": {
@@ -34,6 +35,10 @@
       "category": "public.app-category.productivity",
       "icon": "build/icon.png",
       "identity": null,
+      "extendInfo": {
+        "NSCalendarsUsageDescription": "오늘 일정을 표시하고 회의 시작 전에 알려주기 위해 캘린더를 읽습니다.",
+        "NSCalendarsFullAccessUsageDescription": "오늘 일정을 표시하고 회의 시작 전에 알려주기 위해 캘린더를 읽습니다."
+      },
       "target": [
         { "target": "dmg", "arch": ["arm64", "x64"] }
       ]

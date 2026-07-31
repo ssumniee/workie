@@ -2,6 +2,7 @@
 const S = {
   cfg: {},
   snap: { active: [], recent: [], roots: [] },
+  cal: { events: [], denied: false },  // 오늘 일정 (메인 프로세스가 5분마다 갱신)
   pets: [],
   sheet: null,          // 로드된 스프라이트시트 Image (null = 내장 고양이)
   panelOpen: false,
@@ -12,6 +13,7 @@ const S = {
   curState: 'idle',
   alertUntil: 0,
   celebrateUntil: 0,
+  patUntil: 0,          // 쓰담쓰담 반응이 유지되는 시각
   dragging: false,
   cpuLoad: 0,           // 시스템 부하 0~1 — 펫의 열일 강도
   activity: 0           // 사용자 입력 활동 비율 0~1 (최근 2분)
@@ -28,6 +30,13 @@ const shortPath = p => p.replace(/^\/Users\/[^/]+/, '~');
 const BASE_W = 150, BASE_H = 163;
 const petW = () => Math.round(BASE_W * S.scale);
 const petH = () => Math.round(BASE_H * S.scale);
+
+// 지금 진행 중인 (종일 아닌) 일정 — 회의 중 상태 판정
+function currentMeeting() {
+  if (!S.cfg.calendarOn) return null;
+  const now = Date.now();
+  return S.cal.events.find(ev => !ev.allDay && ev.start <= now && now < ev.end) || null;
+}
 
 // 열일 강도: 세션 수 / 시스템 부하 / 사용자 활동 중 큰 쪽 (0~3)
 function busyTier() {
