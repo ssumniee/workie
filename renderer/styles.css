@@ -208,12 +208,12 @@ body.panel-open #panel { display: block; }
 /* 오늘 일정 행 */
 .cal-time { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
 
-/* 캘린더 선택 행 (설정) — 개수가 많아 다른 행보다 컴팩트하게 */
+/* 연동된 캘린더 행 (설정) — 다른 pill 행과 같은 규격 */
 #cal-cals { margin-top: 8px; } /* 연동 토글과 목록 사이 간격 */
 .cal-row {
   display: flex; align-items: center; gap: 8px;
-  background: rgba(255,255,255,0.06); border-radius: 8px;
-  padding: 4px 8px; margin-bottom: 3px; font-size: 12px; cursor: pointer;
+  background: rgba(255,255,255,0.06); border-radius: 10px;
+  padding: 8px 10px; margin-bottom: 5px; font-size: 12px;
 }
 .cal-row:hover { background: rgba(255,255,255,0.09); }
 .cal-row .cal-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
