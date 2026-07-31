@@ -335,7 +335,7 @@ input.setting {
   background-size: 240px 293px; background-position: 0 0;
   image-rendering: pixelated; text-align: center; line-height: 33px;
 }
-.slider-row { display: flex; gap: 8px; align-items: center; } /* 다른 행과 같은 가로 간격 */
+.slider-row { display: flex; gap: 8px; align-items: center; padding: 2px 0; } /* 다른 행과 같은 가로 간격 */
 .slider-row input[type=range] {
   flex: 1; -webkit-appearance: none; appearance: none;
   height: 4px; border-radius: 2px; border: none; outline: none;
