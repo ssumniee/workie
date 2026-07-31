@@ -10,6 +10,9 @@
     "dev": "electronmon .",
     "dist": "electron-builder --mac"
   },
+  "overrides": {
+    "@noble/hashes": "^1.8.0"
+  },
   "devDependencies": {
     "electron": "^43.2.0",
     "electron-builder": "^26.15.3",
