@@ -222,6 +222,10 @@ function computeState() {
   return S.behavior.type; // idle | walk | nap
 }
 
+// 100ms 틱이 상시 돌므로, 값이 안 변한 틱에는 DOM을 건드리지 않는다
+// (매 틱 스타일·className을 다시 쓰면 그때마다 스타일 재계산이 돈다)
+let lastWrapPos = '', lastPanelPos = '', lastBodyClass = '';
+
 function behaviorTick() {
   const prev = S.curState;
   S.curState = computeState();
@@ -232,30 +236,43 @@ function behaviorTick() {
     if (S.petX <= 8) { S.petX = 8; S.dir = 1; }
     if (S.petX >= maxX) { S.petX = maxX; S.dir = -1; }
   }
-  const wrap = $('#pet-wrap');
-  wrap.style.left = S.petX + 'px';
-  wrap.style.bottom = S.petY + 'px';
+  const wrapPos = S.petX + '|' + S.petY;
+  if (wrapPos !== lastWrapPos) {
+    lastWrapPos = wrapPos;
+    const wrap = $('#pet-wrap');
+    wrap.style.left = S.petX + 'px';
+    wrap.style.bottom = S.petY + 'px';
+  }
 
   // 패널은 펫 옆쪽에 (말풍선과 겹치지 않게) — 공간 없으면 반대편
   if (S.panelOpen) {
-    const panel = $('#panel');
-    let left = S.petX + petW() + 16;                       // 기본: 오른쪽
-    if (left + 320 > window.innerWidth - 8) left = S.petX - 320 - 16; // 넘치면 왼쪽
-    panel.style.left = Math.max(8, left) + 'px';
-    panel.style.bottom = Math.max(8, Math.min(S.petY, window.innerHeight - 490)) + 'px';
+    if (wrapPos !== lastPanelPos) {
+      lastPanelPos = wrapPos;
+      const panel = $('#panel');
+      let left = S.petX + petW() + 16;                       // 기본: 오른쪽
+      if (left + 320 > window.innerWidth - 8) left = S.petX - 320 - 16; // 넘치면 왼쪽
+      panel.style.left = Math.max(8, left) + 'px';
+      panel.style.bottom = Math.max(8, Math.min(S.petY, window.innerHeight - 490)) + 'px';
+    }
+  } else {
+    lastPanelPos = '';
   }
 
   const t = busyTier();
-  document.body.className =
+  const cls =
     'state-' + S.curState +
     (S.panelOpen ? ' panel-open' : '') +
     (S.sheet ? ' sprite' : '') +
     (!S.sheet && S.curState === 'walk' && S.dir < 0 ? ' flip' : '') +
     (t >= 3 ? ' busy-3' : t === 2 ? ' busy-2' : '');
+  if (cls !== lastBodyClass) {
+    lastBodyClass = cls;
+    document.body.className = cls;
+  }
 
   if (prev !== S.curState) { restartSpriteLoop(); updateBubbleForState(); }
 
-  sendHitRegions(); // 클릭 가능 영역 갱신 (변경 시에만 전송)
+  sendHitRegions(); // 클릭 가능 영역 갱신 (변경 시에만 계산·전송)
 }
 
 // ---------- 말풍선 ----------
@@ -283,8 +300,15 @@ function updateBubbleForState() {
 // ---------- 마우스: 클릭 통과 제어 ----------
 // 클릭 가능 영역(펫·패널)의 창 좌표를 메인에 보내고,
 // 메인이 커서 폴링으로 창의 클릭 통과를 전환한다. (forward 모드는 타 앱 드래그&드롭을 방해)
-let lastRegionsJson = '';
+// 히트 영역의 입력(펫 위치·크기·패널 상태)이 안 변했으면 레이아웃 계산 자체를 생략
+// — getBoundingClientRect를 매 틱 부르면 강제 레이아웃이 상시 돈다.
+// 패널 높이는 내용에 따라 변하므로 열려 있는 동안만 시그니처에 포함해 감지한다.
+let lastHitKey = '';
 function sendHitRegions() {
+  const key = S.petX + '|' + S.petY + '|' + S.scale + '|' +
+    (S.panelOpen ? 'p' + $('#panel').offsetHeight + '|' + $('#panel').style.left + '|' + $('#panel').style.bottom : '');
+  if (key === lastHitKey) return;
+  lastHitKey = key;
   const regions = [];
   const pad = 8;
   const p = $('#pet-wrap').getBoundingClientRect();
@@ -293,11 +317,7 @@ function sendHitRegions() {
     const b = $('#panel').getBoundingClientRect();
     regions.push({ x: b.x, y: b.y, w: b.width, h: b.height });
   }
-  const json = JSON.stringify(regions);
-  if (json !== lastRegionsJson) {
-    lastRegionsJson = json;
-    api.sendHitRegions(regions);
-  }
+  api.sendHitRegions(regions);
 }
 
 // ---------- 쓰담쓰담: 펫 위에서 마우스를 좌우로 문지르면 좋아한다 ----------

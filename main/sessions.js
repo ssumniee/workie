@@ -80,20 +80,22 @@ class SessionTracker extends EventEmitter {
     const base = path.basename(rel);
     if (base.startsWith('.')) return;
     const full = path.join(root, rel);
+    const now = Date.now();
+
+    // 이미 아는 세션은 stat 없이 갱신 — 활발한 세션은 append마다 이벤트가 오므로
+    // 매번 stat하면 그게 곧 상시 부하가 된다
+    const s = this.sessions.get(full);
+    if (s) {
+      s.lastActivity = now;
+      if (!s.active) { s.active = true; s.startedAt = now; this.emit('update'); }
+      return;
+    }
+
     let st;
     try { st = fs.statSync(full); } catch { return; }
     if (!st.isFile()) return;
-
-    const now = Date.now();
-    let s = this.sessions.get(full);
-    if (!s) {
-      s = { key: full, label: makeLabel(root, rel), startedAt: now, lastActivity: now, active: true };
-      this.sessions.set(full, s);
-      this.emit('update');
-    } else {
-      s.lastActivity = now;
-      if (!s.active) { s.active = true; s.startedAt = now; this.emit('update'); }
-    }
+    this.sessions.set(full, { key: full, label: makeLabel(root, rel), startedAt: now, lastActivity: now, active: true });
+    this.emit('update');
   }
 
   tick() {
