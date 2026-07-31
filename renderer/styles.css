@@ -208,6 +208,7 @@ body.panel-open #panel { display: block; }
 .cal-time { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* 캘린더 선택 행 (설정) */
+#cal-cals { margin-top: 8px; } /* 연동 토글과 목록 사이 간격 */
 .cal-row {
   display: flex; align-items: center; gap: 8px;
   background: rgba(255,255,255,0.06); border-radius: 10px;
@@ -328,6 +329,18 @@ input.setting {
 .url-add button:hover { background: rgba(255,255,255,0.18); }
 
 /* ---------- 9. 설정 화면 ---------- */
+/* 길어질 수 있는 목록(펫·캘린더)은 4~5행에서 캡하고 안에서 스크롤 —
+   설정 화면 전체 구조가 항상 한눈에 들어오게. 마지막 행이 살짝 잘려 '더 있음'이 보인다 */
+#pets-list, #cal-cals { max-height: 170px; overflow-y: auto; }
+#pets-list::-webkit-scrollbar, #cal-cals::-webkit-scrollbar { width: 8px; }
+#pets-list::-webkit-scrollbar-thumb, #cal-cals::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.18); border-radius: 4px;
+  border: 2px solid transparent; background-clip: padding-box;
+}
+#pets-list::-webkit-scrollbar-thumb:hover, #cal-cals::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,0.32); background-clip: padding-box;
+}
+
 .pet-thumb {
   width: 30px; height: 33px; flex-shrink: 0; border-radius: 6px;
   background-color: rgba(255,255,255,0.06);
