@@ -1,13 +1,32 @@
+/* ============================================================
+   work-pet 스타일
+   목차:
+   1. 기본 (변수·리셋)
+   2. 스테이지 & 펫 배치
+   3. 펫 상태 애니메이션 (내장 👾 / 스프라이트)
+   4. 내장 펫 소품 (노트북·알림 뱃지·반짝이)
+   5. 토스트 알림
+   6. 패널 컨테이너 (스크롤바·타이포·섹션)
+   7. 공통 행 요소 (item·goal·root-row·아이콘·입력)
+   8. 추가 대상 피커
+   9. 설정 화면 (펫 썸네일·슬라이더)
+   10. 버튼 & 툴팁
+   ============================================================ */
+
+/* ---------- 1. 기본 ---------- */
 :root { --accent: #f0a860; } /* 선택된 펫에서 추출한 테마 색 (JS가 갱신) */
 * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; }
 html, body { background: transparent; overflow: hidden; height: 100%; user-select: none; }
+
+/* ---------- 2. 스테이지 & 펫 배치 ---------- */
 #stage { position: relative; width: 100%; height: 100%; pointer-events: none; }
 .hit { pointer-events: auto; }
 
-/* ---------- pet ---------- */
 #pet-wrap { position: absolute; bottom: 6px; left: 40px; width: 150px; text-align: center; }
 #pet-body { position: relative; }
 body.flip #pet-body { transform: scaleX(-1); }
+.pet-el { cursor: pointer; }
+
 #bubble {
   position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
   margin-bottom: 8px; width: max-content; max-width: 230px;
@@ -17,12 +36,12 @@ body.flip #pet-body { transform: scaleX(-1); }
   opacity: 0; transition: opacity .35s; pointer-events: none;
 }
 #bubble.show { opacity: 1; }
+
 /* 목표 진행 바: 펫 발밑의 가느다란 바 */
 #goal-dots { margin-top: 4px; pointer-events: none; min-height: 5px; display: flex; justify-content: center; }
 #goal-dots .bar {
   width: 52px; height: 5px; border-radius: 3px;
-  /* 밝은 배경에서도 하얗게 뜨지 않게: 반투명 어두운 트랙 */
-  background: rgba(130,130,145,0.18);
+  background: rgba(130,130,145,0.18); /* 밝은 배경에서도 하얗게 뜨지 않게 */
   overflow: hidden;
 }
 #goal-dots .fill {
@@ -30,24 +49,15 @@ body.flip #pet-body { transform: scaleX(-1); }
   background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 75%, #fff), var(--accent));
   transition: width .4s ease;
 }
+
 #zzz-ov {
   position: absolute; top: -6px; left: 72%; font-size: 15px; font-weight: 700; color: #8aa;
   display: none; animation: floatz 3s infinite; pointer-events: none;
 }
 body.state-nap #zzz-ov { display: block; }
-@keyframes floatz { 0% { opacity:0; transform: translateY(4px);} 40% {opacity:1;} 100% { opacity:0; transform: translateY(-12px);} }
+@keyframes floatz { 0% { opacity: 0; transform: translateY(4px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-12px); } }
 
-.pet-el { cursor: pointer; }
-body.state-nap .pet-el { animation: breathe 3.5s ease-in-out infinite; }
-@keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
-body.state-idle .pet-el { animation: bob 2.6s ease-in-out infinite; }
-body.state-walk .pet-el { animation: bob 0.6s ease-in-out infinite; }
-body.state-work .pet-el { animation: bob 1.6s ease-in-out infinite; }
-body.state-work.busy-2 .pet-el { animation-duration: 1.1s; }
-body.state-work.busy-3 .pet-el { animation-duration: 0.7s; }
-@keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-body.state-alert .pet-el, body.state-drag .pet-el { animation: jump 0.7s ease-in-out infinite; }
-
+/* ---------- 3. 펫 상태 애니메이션 ---------- */
 /* 내장 👾: 둥실둥실 떠다니기 (스프라이트 펫이 아닐 때만) */
 @keyframes floaty {
   0%, 100% { transform: translateY(0) rotate(-3deg); }
@@ -59,7 +69,9 @@ body:not(.sprite).state-work .pet-el { animation: floaty 2.2s ease-in-out infini
 body:not(.sprite).state-work.busy-2 .pet-el { animation-duration: 1.6s; }
 body:not(.sprite).state-work.busy-3 .pet-el { animation-duration: 1s; }
 body:not(.sprite).state-nap .pet-el { animation: floaty 5.5s ease-in-out infinite; }
-@keyframes jump { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-16px); } }
+
+body.state-alert .pet-el, body.state-drag .pet-el { animation: jump 0.7s ease-in-out infinite; }
+@keyframes jump { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-16px); } }
 
 /* 스프라이트 펫: 시트가 스스로 움직이므로 CSS 모션 최소화 */
 #pet-canvas { display: none; width: 150px; height: 163px; image-rendering: pixelated; }
@@ -69,33 +81,19 @@ body.sprite.state-idle .pet-el, body.sprite.state-walk .pet-el,
 body.sprite.state-nap .pet-el, body.sprite.state-work .pet-el { animation: none; }
 body.sprite #pet-body { transform: none !important; } /* 방향 행이 따로 있어 flip 불필요 */
 
-/* 내장 고양이 상태별 표시 */
-#eyes-open, #eyes-closed, #mouth-sleep, #mouth-neutral, #mouth-happy,
+/* ---------- 4. 내장 펫 소품 (상태별 표시) ---------- */
 #laptop, #alert-mark, #sparkles { display: none; }
-body.state-idle #eyes-open, body.state-idle #mouth-happy,
-body.state-walk #eyes-open, body.state-walk #mouth-happy,
-body.state-drag #eyes-open, body.state-drag #mouth-neutral,
-body.state-nap #eyes-closed, body.state-nap #mouth-sleep,
-body.state-work #eyes-open, body.state-work #mouth-neutral, body.state-work #laptop,
-body.state-alert #eyes-open, body.state-alert #mouth-happy,
+body.state-work #laptop { display: block; }
 body.state-alert #alert-mark, body.state-alert #sparkles { display: block; }
 
-.eye-open { animation: blink 4s infinite; transform-origin: center; }
-@keyframes blink { 0%,94%,100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
-#tail { transform-origin: 120px 118px; }
-body.state-walk #tail, body.state-work #tail { animation: wag 0.9s ease-in-out infinite; }
-body.state-alert #tail { animation: wag 0.4s ease-in-out infinite; }
-@keyframes wag { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-14deg); } }
-.body-fill { fill: #efdab4; transition: fill 1s; } /* 크림 푸들 털색 */
-body.state-nap .body-fill { fill: #d5bc92; }
 #paws { animation: type 0.35s ease-in-out infinite alternate; }
 @keyframes type { from { transform: translateY(0); } to { transform: translateY(2.5px); } }
 #sparkles circle { animation: tw 1.2s infinite; }
 #sparkles circle:nth-child(2) { animation-delay: .4s; }
 #sparkles circle:nth-child(3) { animation-delay: .8s; }
-@keyframes tw { 0%,100% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes tw { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 
-/* ---------- toast ---------- */
+/* ---------- 5. 토스트 알림 ---------- */
 #toasts {
   position: absolute; top: 14px; right: 16px; z-index: 10;
   display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
@@ -110,7 +108,7 @@ body.state-nap .body-fill { fill: #d5bc92; }
 }
 .toast.in { opacity: 1; transform: translateX(0); }
 
-/* ---------- panel ---------- */
+/* ---------- 6. 패널 컨테이너 ---------- */
 #panel {
   position: absolute; width: 320px; max-height: 480px;
   display: none;
@@ -130,9 +128,11 @@ body.panel-open #panel { display: block; }
 }
 #panel::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.32); background-clip: padding-box; }
 
-#panel h2 { font-size: 13px; color: #9a9aa5; margin: 16px 0 8px; font-weight: 600; } /* 그룹 사이 공통 간격 */
+/* 그룹 제목 — 그룹 사이 공통 간격 16px */
+#panel h2 { font-size: 13px; color: #9a9aa5; margin: 16px 0 8px; font-weight: 600; }
 #panel h2:first-of-type { margin-top: 0; }
 
+/* 접이식 섹션 */
 .sec { margin-bottom: 16px; } /* 그룹 사이 공통 간격 */
 .sec summary {
   font-size: 13px; color: #9a9aa5; font-weight: 600; padding: 7px 2px;
@@ -143,8 +143,15 @@ body.panel-open #panel { display: block; }
 .sec summary::-webkit-details-marker { display: none; }
 .sec summary::before { content: '▸'; font-size: 10px; transition: transform .15s; }
 .sec[open] summary::before { transform: rotate(90deg); }
-.hint { font-weight: 400; font-size: 11px; }
 
+/* 연속 달성 — 섹션 타이틀 오른쪽 끝, 하이라이트(테마) 색과 톤 맞춤 */
+#streak {
+  margin-left: auto; font-size: 11px; font-weight: 400;
+  color: color-mix(in srgb, var(--accent) 75%, #fff);
+}
+
+/* ---------- 7. 공통 행 요소 ---------- */
+/* pill 행 (바로가기·세션 목록) */
 .item {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
   background: rgba(255,255,255,0.06); border-radius: 10px;
@@ -163,6 +170,40 @@ body.panel-open #panel { display: block; }
 }
 .empty { font-size: 12px; color: #6a6a75; padding: 4px 2px; }
 
+/* 목표 행 — .item과 같은 pill 레이아웃 */
+.goal {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,0.06); border-radius: 10px;
+  padding: 8px 10px; margin-bottom: 5px; font-size: 12px;
+}
+.goal:hover { background: rgba(255,255,255,0.09); }
+.goal input[type=text] {
+  flex: 1; min-width: 0; background: none; border: none;
+  color: #eee; padding: 0; font-size: 12px; outline: none;
+}
+.goal input[type=text]::placeholder { color: #6a6a75; }
+.goal.done input[type=text] { text-decoration: line-through; color: #7a7a85; }
+
+/* AI 세션 감지 폴더 행 — 같은 pill + ✕ 버튼 */
+.root-row {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,0.06); border-radius: 10px;
+  padding: 8px 10px; margin-bottom: 5px;
+}
+.root-row .path {
+  flex: 1; font-size: 11px; color: #bbb;
+  overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; direction: rtl; text-align: left;
+}
+.root-row .path.off { color: #6a6a75; text-decoration: line-through; }
+
+/* 행 안의 ✕/✎ 아이콘 버튼 */
+.item .del, .root-row .del { background: none; border: none; color: #6a6a75; cursor: pointer; padding: 0 2px; font-size: 13px; flex-shrink: 0; }
+.item .del:hover, .root-row .del:hover { color: #ff8a8a; background: none; }
+.goal .del { background: none; border: none; color: #6a6a75; cursor: pointer; padding: 0 2px; font-size: 14px; }
+.goal .del:hover { color: #ff8a8a; background: none; }
+
+/* 앱/사이트 아이콘 */
 .app-icon {
   width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
@@ -171,62 +212,25 @@ body.panel-open #panel { display: block; }
   background: rgba(255,255,255,0.12); color: #cfcfd8;
   font-size: 11px; font-weight: 700;
 }
-/* 파비콘: 체크박스와 톤을 맞춘 라운드 사각형 배경 */
-.app-icon.favicon {
+.app-icon.favicon { /* 파비콘: 체크박스와 톤을 맞춘 라운드 사각형 배경 */
   background: rgba(255,255,255,0.14); border-radius: 6px;
   padding: 3px; box-sizing: border-box;
 }
-/* 사용자 지정 이모지 아이콘 */
-.app-icon.emoji { background: rgba(255,255,255,0.12); border-radius: 6px; font-size: 12px; }
+.app-icon.emoji { background: rgba(255,255,255,0.12); border-radius: 6px; font-size: 12px; } /* 사용자 지정 이모지 */
+.icon-wrap { display: inline-flex; flex-shrink: 0; } /* img에 툴팁(::after)이 안 붙어서 쓰는 래퍼 */
+
+/* 인라인 편집 입력 (이모지·이름) */
 input.emoji-edit {
   width: 24px; flex-shrink: 0; text-align: center;
   background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.25);
   border-radius: 6px; color: #eee; font-size: 12px; padding: 2px 0; outline: none;
 }
-/* 바로가기 */
-.item .del, .root-row .del { background: none; border: none; color: #6a6a75; cursor: pointer; padding: 0 2px; font-size: 13px; flex-shrink: 0; }
-.item .del:hover, .root-row .del:hover { color: #ff8a8a; background: none; }
-#fav-add { margin-left: 0; }
-/* 피커는 별도 뷰라 내부 스크롤 없음 — 패널 스크롤 하나로 통일 */
-/* 피커에서는 제목 전체가 보이게 줄바꿈 허용 (최대 2줄) */
-.picker-list .item .label {
-  white-space: normal; display: -webkit-box;
-  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  line-height: 1.35;
-}
-/* URL 직접 등록 */
-.url-add { display: flex; gap: 6px; margin-bottom: 5px; }
-.url-add input {
-  flex: 1; min-width: 0; background: rgba(255,255,255,0.07);
-  border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
-  color: #eee; padding: 6px 8px; font-size: 12px; outline: none;
-}
-.url-add input::placeholder { color: #6a6a75; }
-.url-add button {
-  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
-  border-radius: 8px; color: #eee; padding: 5px 10px; font-size: 12px; cursor: pointer;
-}
-.url-add button:hover { background: rgba(255,255,255,0.18); }
-/* 바로가기 이름 편집 */
 .item input.rename {
   flex: 1; min-width: 0; background: none; border: none;
   border-bottom: 1px solid rgba(255,255,255,0.3);
   color: #eee; padding: 0; font-size: 12px; outline: none;
 }
-.picker-group {
-  font-size: 10px; font-weight: 700; color: #7a7a85;
-  text-transform: uppercase; letter-spacing: 0.5px;
-  margin: 8px 0 3px; padding-left: 2px;
-}
-.picker-group:first-child { margin-top: 2px; }
 
-/* 목표 행 — 바로가기(.item)와 같은 pill 레이아웃 */
-.goal {
-  display: flex; align-items: center; gap: 8px;
-  background: rgba(255,255,255,0.06); border-radius: 10px;
-  padding: 8px 10px; margin-bottom: 5px; font-size: 12px;
-}
-.goal:hover { background: rgba(255,255,255,0.09); }
 /* 커스텀 체크박스 (모든 체크박스 공통) */
 input[type=checkbox] {
   -webkit-appearance: none; appearance: none;
@@ -243,31 +247,46 @@ input[type=checkbox]:checked::after {
   width: 4px; height: 8px;
   border: solid rgba(22,22,26,0.9);
   border-width: 0 2px 2px 0;
-  /* 체크 도형이 아래로 치우치지 않게 -60%로 시각 중앙 보정 */
-  transform: translate(-50%, -60%) rotate(45deg);
+  transform: translate(-50%, -60%) rotate(45deg); /* 체크가 아래로 치우치지 않게 시각 중앙 보정 */
 }
-/* 체크박스를 앱 아이콘(20px)과 같은 크기로 → 텍스트 시작 위치 정렬 */
+/* 목표 행 체크박스는 앱 아이콘(20px)과 같은 크기 → 텍스트 시작 위치 정렬 */
 .goal input[type=checkbox] { width: 20px; height: 20px; border-radius: 6px; }
 .goal input[type=checkbox]:checked::after { width: 5px; height: 10px; }
-.goal input[type=text] {
-  flex: 1; min-width: 0; background: none; border: none;
-  color: #eee; padding: 0; font-size: 12px; outline: none;
-}
-.goal input[type=text]::placeholder { color: #6a6a75; }
-.goal.done input[type=text] { text-decoration: line-through; color: #7a7a85; }
-.goal .del { background: none; border: none; color: #6a6a75; cursor: pointer; padding: 0 2px; font-size: 14px; }
-.goal .del:hover { color: #ff8a8a; background: none; }
-.add-goal {
-  width: auto; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
-  border-radius: 8px; color: #eee; padding: 6px 10px; font-size: 12px; cursor: pointer;
-}
-.add-goal:hover { background: rgba(255,255,255,0.18); }
-/* 연속 달성 — 섹션 타이틀 오른쪽 끝, 하이라이트(테마) 색과 톤 맞춤 */
-#streak {
-  margin-left: auto; font-size: 11px; font-weight: 400;
-  color: color-mix(in srgb, var(--accent) 75%, #fff);
+
+/* 설정 입력칸 */
+input.setting {
+  width: 100%; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 8px; color: #eee; padding: 7px 9px; font-size: 12px; outline: none;
 }
 
+/* ---------- 8. 추가 대상 피커 ---------- */
+.picker-group {
+  font-size: 10px; font-weight: 700; color: #7a7a85;
+  text-transform: uppercase; letter-spacing: 0.5px;
+  margin: 8px 0 3px; padding-left: 2px;
+}
+.picker-group:first-child { margin-top: 2px; }
+/* 피커에서는 제목 전체가 보이게 줄바꿈 허용 (최대 2줄) */
+.picker-list .item .label {
+  white-space: normal; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  line-height: 1.35;
+}
+/* URL 직접 추가 */
+.url-add { display: flex; gap: 6px; margin-bottom: 5px; }
+.url-add input {
+  flex: 1; min-width: 0; background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+  color: #eee; padding: 6px 8px; font-size: 12px; outline: none;
+}
+.url-add input::placeholder { color: #6a6a75; }
+.url-add button {
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 8px; color: #eee; padding: 5px 10px; font-size: 12px; cursor: pointer;
+}
+.url-add button:hover { background: rgba(255,255,255,0.18); }
+
+/* ---------- 9. 설정 화면 ---------- */
 .pet-thumb {
   width: 30px; height: 33px; flex-shrink: 0; border-radius: 6px;
   background-color: rgba(255,255,255,0.06);
@@ -288,34 +307,28 @@ input[type=checkbox]:checked::after {
 }
 #pet-scale-val { font-size: 12px; color: #9a9aa5; min-width: 34px; text-align: right; flex-shrink: 0; }
 
-/* 감시 폴더 행 — 목표/바로가기와 같은 pill + ✕ 버튼 */
-.root-row {
-  display: flex; align-items: center; gap: 8px;
-  background: rgba(255,255,255,0.06); border-radius: 10px;
-  padding: 8px 10px; margin-bottom: 5px;
-}
-.root-row .path {
-  flex: 1; font-size: 11px; color: #bbb;
-  overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap; direction: rtl; text-align: left;
-}
-.root-row .path.off { color: #6a6a75; text-decoration: line-through; }
-input.setting {
-  width: 100%; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 8px; color: #eee; padding: 7px 9px; font-size: 12px; outline: none;
-}
+/* ---------- 10. 버튼 & 툴팁 ---------- */
 button {
   background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
   border-radius: 8px; color: #eee; padding: 6px 10px; font-size: 12px; cursor: pointer;
 }
 button:hover { background: rgba(255,255,255,0.18); }
 button.danger:hover { background: rgba(255,80,80,0.3); }
-.btn-row { display: flex; gap: 6px; margin-top: 5px; align-items: center; flex-wrap: wrap; } /* 그룹 안 행 리듬(5px)에 맞춤 */
+.add-goal {
+  width: auto; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 8px; color: #eee; padding: 6px 10px; font-size: 12px; cursor: pointer;
+}
+.add-goal:hover { background: rgba(255,255,255,0.18); }
+
+/* 버튼 행: 그룹 안 행 리듬(5px)에 맞춤 */
+.btn-row { display: flex; gap: 6px; margin-top: 5px; align-items: center; flex-wrap: wrap; }
+.btn-row label { font-size: 12px; color: #9a9aa5; display: flex; align-items: center; gap: 5px; margin-left: 2px; }
 .main-actions { margin-top: 0; }     /* 메인 화면 하단 버튼 행 */
 .view-back { margin: 0 0 16px; }     /* 설정/피커 상단 뒤로 행 */
 .pets-actions { margin-bottom: 2px; }
 .quit-row { margin-top: 16px; }
-.btn-row label { font-size: 12px; color: #9a9aa5; display: flex; align-items: center; gap: 5px; margin-left: 2px; }
+.misc-row label { margin-left: 0; margin-right: 8px; } /* 토글 행: 왼쪽 정렬 */
+
 /* 커스텀 툴팁 — native title은 패널 밖(화면 아래)에 떠서 안 보임 */
 [data-tip] { position: relative; }
 [data-tip]:hover::after {
@@ -328,7 +341,3 @@ button.danger:hover { background: rgba(255,80,80,0.3); }
 }
 /* 행 오른쪽 끝 요소(✎ 등)는 오른쪽 기준으로 — 패널 밖으로 안 나가게 */
 .item .del[data-tip]:hover::after { left: auto; right: 0; }
-.icon-wrap { display: inline-flex; flex-shrink: 0; }
-/* 기타 행: 토글들은 왼쪽 정렬, 종료만 오른쪽 */
-.misc-row label { margin-left: 0; margin-right: 8px; }
-.misc-row button { margin-left: auto; }

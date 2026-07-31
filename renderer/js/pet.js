@@ -107,13 +107,11 @@ async function updatePetIcon() {
       g.drawImage(S.sheet, 0, 0, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H); // idle 첫 프레임
     } else {
       const clone = $('#pet').cloneNode(true);
-      // standalone SVG에는 상태 CSS가 없으므로 기본 표정만 남긴다
-      const show = new Set(['eyes-open', 'mouth-happy']);
-      ['eyes-open', 'eyes-closed', 'mouth-sleep', 'mouth-neutral', 'mouth-happy', 'laptop', 'alert-mark', 'sparkles']
-        .forEach(id => {
-          const el = clone.querySelector('#' + id);
-          if (el) el.setAttribute('style', 'display:' + (show.has(id) ? 'block' : 'none'));
-        });
+      // standalone SVG에는 상태 CSS가 없으므로 소품(노트북·뱃지·반짝이)은 숨긴다
+      ['laptop', 'alert-mark', 'sparkles'].forEach(id => {
+        const el = clone.querySelector('#' + id);
+        if (el) el.setAttribute('style', 'display:none');
+      });
       clone.setAttribute('width', 150); clone.setAttribute('height', 150);
       const url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(clone))));
       const img = new Image();
