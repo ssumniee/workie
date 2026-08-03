@@ -434,6 +434,9 @@ document.addEventListener('mouseup', async () => {
 
 function onPetClick() {
   if (Date.now() < S.celebrateUntil) { S.celebrateUntil = 0; hideBubble(); return; }
+  // 펫 mousedown의 preventDefault가 포커스 이동(blur)을 막으므로, 편집 중이던
+  // 입력(목표·이름 변경 등)을 여기서 강제로 커밋 — 안 하면 마지막 입력이 유실된다
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   S.panelOpen = !S.panelOpen;
   panelOpenChanged(); // panel.js
   behaviorTick();

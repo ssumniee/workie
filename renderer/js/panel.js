@@ -112,6 +112,9 @@ function renderGoals() {
     const tx = document.createElement('input');
     tx.type = 'text'; tx.value = g.text; tx.placeholder = i === 0 ? '오늘의 목표' : `목표 ${i + 1}`;
     cb.onchange = () => { g.done = cb.checked; onGoalChange(); };
+    // 타이핑 즉시 상태 반영 + 디바운스 저장 — blur 전에 앱이 꺼져도 잃지 않는다
+    // (재렌더 없이 저장만: 매 키마다 renderGoals하면 입력 포커스가 날아감)
+    tx.oninput = () => { g.text = tx.value; scheduleGoalSave(); };
     tx.onchange = () => { g.text = tx.value; onGoalChange(); };
     if (S.cfg.goals.items.length > 1) row.append(attachDragHandle(row, box));
     row.append(cb, tx);
@@ -150,6 +153,12 @@ function renderGoals() {
     bar.appendChild(fill);
     dots.appendChild(bar);
   }
+}
+
+let goalSaveTimer = null;
+function scheduleGoalSave() {
+  clearTimeout(goalSaveTimer);
+  goalSaveTimer = setTimeout(() => api.setConfig({ goals: S.cfg.goals }), 300);
 }
 
 function onGoalChange() {
