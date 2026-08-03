@@ -24,7 +24,7 @@ const todayStr = () => new Date().toLocaleDateString('sv');
 const rand = (a, b) => a + Math.random() * (b - a);
 const isNight = () => { const h = new Date().getHours(); return h >= 22 || h < 6; };
 const fmtDur = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s}초` : `${Math.floor(s / 60)}분 ${s % 60}초`; };
-const fmtTime = t => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+const fmtTime = t => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
 const shortPath = p => p.replace(/^\/Users\/[^/]+/, '~');
 
 const BASE_W = 150, BASE_H = 163;

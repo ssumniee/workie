@@ -158,6 +158,7 @@ ipcMain.handle('calendar:list', async () => {
   return r;
 });
 ipcMain.handle('calendar:get', () => calCache);
+ipcMain.on('calendar:refresh', () => refreshCalendar()); // 패널 열 때 즉시 갱신용
 ipcMain.handle('sessions:get', () => tracker.snapshot());
 ipcMain.handle('pets:list', () => scanPets());
 ipcMain.handle('pets:data', (_e, id) => petData(id));
@@ -203,8 +204,10 @@ app.whenReady().then(() => {
   // 커서 폴링으로 클릭 통과 전환 (80ms)
   setInterval(pollCursor, 80);
   // 오늘 일정 — 시작 시 1회 + 5분마다 (자정 넘어가면 다음 날 일정으로 자연 갱신)
+  // + 패널 열 때(calendar:refresh)와 잠자기에서 깨어날 때 즉시
   refreshCalendar();
   setInterval(refreshCalendar, 5 * 60 * 1000);
+  require('electron').powerMonitor.on('resume', () => refreshCalendar());
 });
 
 app.on('window-all-closed', () => app.quit());

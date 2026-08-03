@@ -438,6 +438,7 @@ function onPetClick() {
   // 입력(목표·이름 변경 등)을 여기서 강제로 커밋 — 안 하면 마지막 입력이 유실된다
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   S.panelOpen = !S.panelOpen;
+  if (S.panelOpen) api.refreshCalendar(); // 캐시 먼저 그리고, 조회가 끝나면 push로 갱신됨
   panelOpenChanged(); // panel.js
   behaviorTick();
   if (!S.panelOpen && Math.random() < 0.4) showBubble('😊', 1500); // 쓰다듬기 반응

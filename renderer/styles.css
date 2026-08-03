@@ -193,8 +193,8 @@ body.panel-open #panel { display: block; }
 .goal input[type=text]::placeholder { color: #6a6a75; }
 .goal.done input[type=text] { text-decoration: line-through; color: #7a7a85; }
 
-/* 오늘 일정 행 */
-.cal-time { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+/* 오늘 일정 행 — 24시간제라 좁게, 시간은 메타 회색보다 한 단계 밝게 */
+.cal-time { min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; color: #cfcfd8; }
 
 /* 연동된 캘린더 행 (설정) — 다른 pill 행과 같은 규격 */
 #cal-cals { margin-top: 8px; } /* 연동 토글과 목록 사이 간격 */

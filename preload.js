@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('api', {
   onActivity: cb => ipcRenderer.on('activity:update', (_e, data) => cb(data)),
   listCalendars: () => ipcRenderer.invoke('calendar:list'),
   getCalendar: () => ipcRenderer.invoke('calendar:get'),
+  refreshCalendar: () => ipcRenderer.send('calendar:refresh'),
   onCalendar: cb => ipcRenderer.on('calendar:update', (_e, data) => cb(data)),
   listPets: () => ipcRenderer.invoke('pets:list'),
   petData: id => ipcRenderer.invoke('pets:data', id),
