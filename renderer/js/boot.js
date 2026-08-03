@@ -59,9 +59,28 @@ const CUTE_LINES = [
 setInterval(() => {
   if ((S.curState === 'idle' || S.curState === 'walk') &&
     !$('#bubble').classList.contains('show') && Math.random() < 0.5) {
-    showBubble(CUTE_LINES[Math.floor(Math.random() * CUTE_LINES.length)], 6000);
+    // 기본 멘트 + 사용자가 추가한 '랜덤' 멘트를 한 풀에서
+    const pool = [...CUTE_LINES, ...(S.cfg.lines || [])
+      .filter(l => (l.when || 'random') === 'random' && l.text.trim()).map(l => l.text)];
+    showBubble(pool[Math.floor(Math.random() * pool.length)], 6000);
   }
 }, 4 * 60 * 1000);
+
+// 커스텀 멘트: 매 정각 / 매일 지정 시각 (분 단위, 같은 분에 중복 발화 방지)
+let lastLineMinute = '';
+setInterval(() => {
+  const d = new Date();
+  const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  if (hm === lastLineMinute) return;
+  lastLineMinute = hm;
+  for (const l of S.cfg.lines || []) {
+    if (!l.text || !l.text.trim()) continue;
+    if ((l.when === 'hourly' && d.getMinutes() === 0) || (l.when === 'time' && l.at === hm)) {
+      showBubble(l.text, 10000);
+      break; // 같은 분에 여러 개면 첫 번째만
+    }
+  }
+}, 20 * 1000);
 
 let lastPart = null;
 setInterval(() => {
@@ -93,6 +112,7 @@ setInterval(() => {
   S.cfg = await api.getConfig();
   $('#notify-done').checked = S.cfg.notifyDone !== false;
   $('#notify-cal').checked = S.cfg.notifyCal !== false;
+  $('#autostart').checked = await api.getAutostart();
   $('#swap-run').checked = !!S.cfg.swapRun;
   $('#track-activity').checked = S.cfg.trackActivity !== false;
   const scale = S.cfg.petScale || 1;

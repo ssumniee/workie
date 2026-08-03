@@ -22,5 +22,7 @@ contextBridge.exposeInMainWorld('api', {
   dragAt: (x, y) => ipcRenderer.send('drag:at', { x, y }),
   onDisplayJump: cb => ipcRenderer.on('display:jumped', (_e, p) => cb(p)),
   notify: (type, title, body) => ipcRenderer.send('notify', { type, title, body }),
+  getAutostart: () => ipcRenderer.invoke('autostart:get'),
+  setAutostart: on => ipcRenderer.send('autostart:set', on),
   quit: () => ipcRenderer.send('app:quit')
 });

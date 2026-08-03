@@ -185,6 +185,9 @@ ipcMain.on('drag:at', (_e, { x, y }) => {
   if (disp.id !== currentDisplayId) moveToDisplay(disp, abs);
 });
 ipcMain.on('app:quit', () => app.quit());
+// 로그인 시 자동 실행 (dev에선 Electron 바이너리가 등록되므로 패키징 앱에서 의미 있음)
+ipcMain.handle('autostart:get', () => app.getLoginItemSettings().openAtLogin);
+ipcMain.on('autostart:set', (_e, on) => app.setLoginItemSettings({ openAtLogin: !!on }));
 
 app.whenReady().then(() => {
   if (process.platform === 'darwin' && app.dock) app.dock.hide();

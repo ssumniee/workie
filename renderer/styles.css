@@ -196,6 +196,36 @@ body.panel-open #panel { display: block; }
 /* 오늘 일정 행 — 24시간제라 좁게, 시간은 메타 회색보다 한 단계 밝게 */
 .cal-time { min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; color: #cfcfd8; }
 
+/* 펫 멘트 행 (설정) — 텍스트 + 트리거 선택 (+ 시각) + ✕ */
+.line-row {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,0.06); border-radius: 10px;
+  padding: 8px 10px; margin-bottom: 5px; font-size: 12px;
+}
+.line-row input[type=text] {
+  flex: 1; min-width: 0; background: none; border: none;
+  color: #eee; font-size: 12px; outline: none;
+}
+.line-row input[type=text]::placeholder { color: #6a6a75; }
+.line-row select {
+  -webkit-appearance: none; appearance: none; /* 기본 화살표가 텍스트에 붙어 깨져 보임 */
+  background: rgba(255,255,255,0.1)
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='6'><path d='M1 1l3.5 3.5L8 1' stroke='%23b8b8c2' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>")
+    no-repeat right 6px center;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 6px; color: #eee; font-size: 11px;
+  padding: 3px 19px 3px 7px; outline: none; flex-shrink: 0;
+}
+.line-row input.line-at {
+  flex: 0 0 auto; /* input[type=text] 공통 규칙의 flex: 1이 컨테이너를 늘리지 않게 */
+  width: 42px; text-align: center; /* '23:59'가 최대 폭 */
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 6px; color: #eee; font-size: 11px; padding: 3px 0;
+  outline: none; font-variant-numeric: tabular-nums;
+}
+.line-row .del { background: none; border: none; color: #6a6a75; cursor: pointer; padding: 0 2px; font-size: 13px; flex-shrink: 0; }
+.line-row .del:hover { color: #ff8a8a; }
+
 /* 연동된 캘린더 행 (설정) — 다른 pill 행과 같은 규격 */
 #cal-cals { margin-top: 8px; } /* 연동 토글과 목록 사이 간격 */
 .cal-row {

@@ -12,7 +12,7 @@ document.querySelectorAll('details.sec').forEach(d => {
 function showSettings(on) {
   $('#view-main').hidden = on;
   $('#view-settings').hidden = !on;
-  if (on) { renderPetCurrent(); renderRoots(); renderCalSettings(); }
+  if (on) { renderPetCurrent(); renderLines(); renderRoots(); renderCalSettings(); }
   else renderCal(); // 설정에서 바꾼 캘린더 연결 상태를 패널에 반영
 }
 $('#open-settings').addEventListener('click', () => showSettings(true));
@@ -422,6 +422,77 @@ async function loadPicker() {
 $('#fav-add').addEventListener('click', () => showPicker(true));
 $('#picker-back').addEventListener('click', () => showPicker(false));
 
+// ---------- 펫 멘트 (커스텀 말풍선) ----------
+// when: 'random' 평소 랜덤 말풍선 풀에 포함 · 'hourly' 매 정각 · 'time' 매일 지정 시각(at)
+function renderLines() {
+  const box = $('#lines-list');
+  box.innerHTML = '';
+  const lines = S.cfg.lines = S.cfg.lines || [];
+  if (!lines.length) {
+    box.innerHTML = '<div class="empty">펫이 말풍선으로 건넬 나만의 멘트를 추가해보세요</div>';
+    return;
+  }
+  lines.forEach((l, i) => {
+    const row = document.createElement('div');
+    row.className = 'line-row';
+    const tx = document.createElement('input');
+    tx.type = 'text'; tx.value = l.text;
+    tx.placeholder = '멘트 (예: 스트레칭 한 번!)';
+    tx.oninput = () => { l.text = tx.value; scheduleLineSave(); }; // 목표와 같은 즉시 반영 + 디바운스
+    const sel = document.createElement('select');
+    [['random', '랜덤'], ['hourly', '정각마다'], ['time', '직접 입력']].forEach(([v, label]) => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = label;
+      sel.appendChild(o);
+    });
+    sel.value = l.when || 'random';
+    sel.onchange = async () => {
+      l.when = sel.value;
+      S.cfg = await api.setConfig({ lines });
+      renderLines(); // 시각 입력칸 표시 여부가 바뀔 수 있어 다시 그림
+    };
+    row.append(tx, sel);
+    if ((l.when || 'random') === 'time') {
+      // 네이티브 time 입력은 팝업이 패널 밖으로 뜨고 12시간제라 텍스트(HH:MM)로 받는다
+      const t = document.createElement('input');
+      t.type = 'text'; t.className = 'line-at';
+      t.maxLength = 5; t.placeholder = '09:00';
+      t.value = l.at = l.at || '09:00';
+      t.onchange = async () => {
+        const m = t.value.trim().match(/^(\d{1,2}):(\d{2})$/);
+        if (!m || +m[1] > 23 || +m[2] > 59) { t.value = l.at; return; } // 잘못된 입력은 되돌림
+        l.at = `${m[1].padStart(2, '0')}:${m[2]}`;
+        t.value = l.at;
+        S.cfg = await api.setConfig({ lines });
+      };
+      row.append(t);
+    }
+    const del = document.createElement('button');
+    del.className = 'del'; del.textContent = '✕';
+    del.onclick = async () => {
+      lines.splice(i, 1);
+      S.cfg = await api.setConfig({ lines });
+      renderLines();
+    };
+    row.append(del);
+    box.appendChild(row);
+  });
+}
+
+let lineSaveTimer = null;
+function scheduleLineSave() {
+  clearTimeout(lineSaveTimer);
+  lineSaveTimer = setTimeout(() => api.setConfig({ lines: S.cfg.lines }), 300);
+}
+
+$('#line-add').addEventListener('click', async () => {
+  S.cfg.lines = [...(S.cfg.lines || []), { text: '', when: 'random' }];
+  S.cfg = await api.setConfig({ lines: S.cfg.lines });
+  renderLines();
+  const inputs = $('#lines-list').querySelectorAll('input[type=text]');
+  if (inputs.length) inputs[inputs.length - 1].focus();
+});
+
 // ---------- 캘린더 설정 ----------
 // AI 세션 감지와 같은 문법: 연결된 캘린더 목록(✕로 삭제) + 추가 버튼.
 // 연결된 캘린더가 하나라도 있으면 기능이 켜진 것 — 별도 on/off 없음.
@@ -594,6 +665,7 @@ $('#add-root').addEventListener('click', async () => {
   $('#new-root').value = '';
   renderRoots();
 });
+$('#autostart').addEventListener('change', e => api.setAutostart(e.target.checked));
 $('#notify-done').addEventListener('change', async e => { S.cfg = await api.setConfig({ notifyDone: e.target.checked }); });
 $('#notify-cal').addEventListener('change', async e => { S.cfg = await api.setConfig({ notifyCal: e.target.checked }); });
 $('#swap-run').addEventListener('change', async e => { S.cfg = await api.setConfig({ swapRun: e.target.checked }); });
