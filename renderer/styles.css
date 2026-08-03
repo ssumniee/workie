@@ -22,6 +22,8 @@ html, body { background: transparent; overflow: hidden; height: 100%; user-selec
 .hit { pointer-events: auto; }
 
 #pet-wrap { position: absolute; bottom: 6px; left: 40px; width: 150px; text-align: center; }
+/* 걷기는 100ms 스텝으로 움직이므로 보간으로 계단현상 제거 (드래그엔 적용 안 함 — 즉답이 우선) */
+body.state-walk #pet-wrap { transition: left .1s linear; }
 #pet-body { position: relative; }
 body.flip #pet-body { transform: scaleX(-1); }
 .pet-el { cursor: grab; } /* 잡을 수 있음(손바닥) → 드래그 중 주먹 */

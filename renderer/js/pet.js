@@ -404,6 +404,11 @@ document.addEventListener('mousemove', e => {
   const ny = Math.max(6, Math.min(window.innerHeight - 220, (window.innerHeight - e.clientY) - dragOffY));
   if (Math.abs(nx - S.petX) > 4 || Math.abs(ny - S.petY) > 4) dragMoved = true;
   S.petX = nx; S.petY = ny;
+  // 위치는 즉시 반영 — behaviorTick(100ms)에 맡기면 드래그가 10fps로 뚝뚝 끊긴다
+  const wrap = $('#pet-wrap');
+  wrap.style.left = nx + 'px';
+  wrap.style.bottom = ny + 'px';
+  lastWrapPos = nx + '|' + ny;
   // 다른 디스플레이로 넘어갔는지 메인에서 판정 (10Hz)
   if (Date.now() - lastDragSend > 100) {
     lastDragSend = Date.now();
