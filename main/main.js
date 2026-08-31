@@ -123,10 +123,24 @@ function createTray() {
   tray = new Tray(nativeImage.createEmpty());
   tray.setTitle('👾');
   tray.setContextMenu(Menu.buildFromTemplate([
+    { label: '👾 펫 데려오기', click: rescuePet },
+    { type: 'separator' },
     { label: '펫 보이기/숨기기', click: () => (win.isVisible() ? win.hide() : win.show()) },
     { type: 'separator' },
     { label: '종료', click: () => app.quit() }
   ]));
+}
+
+// 트레이에서 부르는 최후의 수단 — 커서가 있는 화면의 가로 중앙·바닥으로 펫을 데려온다
+function rescuePet() {
+  if (!win || win.isDestroyed()) return;
+  const disp = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  moveToDisplay(disp);                       // 이미 그 화면이어도 안전 — bounds 재설정 + displayId 저장
+  if (!win.isVisible()) win.showInactive();  // 트레이로 숨겨둔 걸 잊은 경우도 같이 구제
+  const wa = disp.workArea;
+  // 작업영역 크기를 실어 보낸다 — setBounds 직후 렌더러의 window.innerWidth는
+  // 아직 이전 값이라, 렌더러가 자기 값으로 중앙을 계산하면 한 틱 어긋난다
+  win.webContents.send('pet:recenter', { w: wa.width, h: wa.height });
 }
 
 // ---------- 세션 트래커 ----------

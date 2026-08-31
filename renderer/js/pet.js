@@ -436,6 +436,16 @@ window.addEventListener('resize', () => {
   behaviorTick();
 });
 
+// 트레이 "펫 데려오기" — 커서가 있는 화면의 가로 중앙·바닥으로.
+// p.w를 넘기는 게 핵심: 창이 방금 옮겨졌으면 window.innerWidth는 아직 이전 값이다.
+api.onRecenter(async p => {
+  S.petX = clampPetX(Math.round((p.w - petW()) / 2), p.w);
+  S.petY = PET_FLOOR;
+  S.cfg = await api.setConfig({ petX: S.petX, petY: S.petY }); // 데려온 위치를 기억
+  behaviorTick();                          // 상태 전환이 말풍선을 정리하므로 먼저
+  showBubble('여기 있어요! 👋', 3000);
+});
+
 document.addEventListener('mouseup', async () => {
   if (!S.dragging) return;
   S.dragging = false;
