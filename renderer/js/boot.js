@@ -132,8 +132,10 @@ setInterval(() => {
   if (saved) await selectPet(saved);
   else { extractAccent(); updatePetIcon(); }
 
-  S.petX = S.cfg.petX ?? Math.min(Math.max(8, window.innerWidth * 0.7), window.innerWidth - petW() - 8);
-  S.petY = S.cfg.petY ?? 6;
+  // 저장된 좌표에 클램프를 거는 게 핵심 — 넓은 모니터에서 저장한 값이
+  // 좁은 화면에서 그대로 복원되면 펫이 화면 밖에 놓인다
+  S.petX = clampPetX(S.cfg.petX ?? window.innerWidth * 0.7);
+  S.petY = clampPetY(S.cfg.petY ?? PET_FLOOR);
 
   setInterval(behaviorTick, 100);
   setInterval(ensureGoals, 60 * 1000);

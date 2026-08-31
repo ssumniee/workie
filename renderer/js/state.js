@@ -31,6 +31,18 @@ const BASE_W = 150, BASE_H = 163;
 const petW = () => Math.round(BASE_W * S.scale);
 const petH = () => Math.round(BASE_H * S.scale);
 
+// 펫이 창 안에 머무는 경계 — 산책·드래그·복원·리사이즈·데려오기가 모두 이 값을 쓴다.
+// w/h를 넘기면 그 값을 기준으로 계산한다: 창 bounds가 막 바뀐 직후에는
+// window.innerWidth가 아직 이전 디스플레이 값이라, 메인이 보내준 크기를 써야 한다.
+const PET_MARGIN = 8;      // 좌우 여백
+const PET_FLOOR = 6;       // 바닥에서 띄우는 최소 거리
+const BUBBLE_GAP = 40;     // 펫 위에 말풍선 몫으로 남기는 여유
+// 위쪽 한계는 펫 크기를 따라간다 — 고정값이면 큰 스케일에서 펫 머리가 화면 위로 잘린다
+const petTopGap = () => petH() + BUBBLE_GAP;
+const maxPetX = (w = window.innerWidth) => w - petW() - PET_MARGIN;
+const clampPetX = (x, w) => Math.max(PET_MARGIN, Math.min(maxPetX(w), x));
+const clampPetY = (y, h = window.innerHeight) => Math.max(PET_FLOOR, Math.min(h - petTopGap(), y));
+
 // 지금 진행 중인 (종일 아닌) 일정 — 회의 중 상태 판정
 // (캘린더를 연결하지 않았으면 events가 늘 비어 있으므로 별도 on/off 확인 불필요)
 function currentMeeting() {

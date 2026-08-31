@@ -232,8 +232,9 @@ function behaviorTick() {
 
   if (S.curState === 'walk' && !S.dragging) {
     S.petX += S.dir * 4.5; // 100ms당 4.5px
-    const maxX = window.innerWidth - petW() - 8;
-    if (S.petX <= 8) { S.petX = 8; S.dir = 1; }
+    // 값을 자르는 게 아니라 경계에 닿으면 방향을 뒤집는다 — 경계값만 공유한다
+    const maxX = maxPetX();
+    if (S.petX <= PET_MARGIN) { S.petX = PET_MARGIN; S.dir = 1; }
     if (S.petX >= maxX) { S.petX = maxX; S.dir = -1; }
   }
   const wrapPos = S.petX + '|' + S.petY;
@@ -400,8 +401,8 @@ $('#pet-body').addEventListener('mousedown', e => {
 let lastDragSend = 0;
 document.addEventListener('mousemove', e => {
   if (!S.dragging) return;
-  const nx = Math.max(8, Math.min(window.innerWidth - petW() - 8, e.clientX - dragOffX));
-  const ny = Math.max(6, Math.min(window.innerHeight - 220, (window.innerHeight - e.clientY) - dragOffY));
+  const nx = clampPetX(e.clientX - dragOffX);
+  const ny = clampPetY((window.innerHeight - e.clientY) - dragOffY);
   if (Math.abs(nx - S.petX) > 4 || Math.abs(ny - S.petY) > 4) dragMoved = true;
   S.petX = nx; S.petY = ny;
   // 위치는 즉시 반영 — behaviorTick(100ms)에 맡기면 드래그가 10fps로 뚝뚝 끊긴다
@@ -418,12 +419,23 @@ document.addEventListener('mousemove', e => {
 
 // 디스플레이 점프: 새 작업영역 기준으로 펫·드래그 좌표 재보정
 api.onDisplayJump(p => {
-  S.petX = Math.max(8, Math.min(p.w - petW() - 8, p.x - petW() / 2));
-  S.petY = Math.max(6, Math.min(p.h - 220, p.h - p.y - petH() / 2));
+  // p.w/p.h를 넘기는 게 핵심 — 여기서 window.innerWidth를 쓰면 아직 이전 디스플레이 값이다
+  S.petX = clampPetX(p.x - petW() / 2, p.w);
+  S.petY = clampPetY(p.h - p.y - petH() / 2, p.h);
   dragOffX = p.x - S.petX;
   dragOffY = (p.h - p.y) - S.petY;
   behaviorTick();
 });
+
+// 창 크기가 바뀌면(디스플레이 전환·해상도 변경·도킹) 펫을 새 경계 안으로 끌어온다.
+// config에는 저장하지 않는다 — 전환 중 resize가 연달아 터지는데 매번 파일 쓰기를
+// 돌릴 이유가 없고, config는 사용자가 의도적으로 정한 위치만 기록하는 편이 일관된다.
+window.addEventListener('resize', () => {
+  S.petX = clampPetX(S.petX);
+  S.petY = clampPetY(S.petY);
+  behaviorTick();
+});
+
 document.addEventListener('mouseup', async () => {
   if (!S.dragging) return;
   S.dragging = false;
