@@ -50,6 +50,27 @@ function moveToDisplay(disp, cursorAbs) {
   }
 }
 
+// 디스플레이 구성이 바뀌어도 창이 실재하는 작업영역을 정확히 덮게 유지한다.
+// 창이 사라진 좌표에 남으면 펫도 같이 사라진다.
+// macOS는 모니터 연결·해제 도중 중간 상태를 여러 번 보고하므로 디바운스한다.
+let ensureTimer = null;
+function ensureOnScreen() {
+  clearTimeout(ensureTimer);
+  ensureTimer = setTimeout(() => {
+    if (!win || win.isDestroyed()) return;
+    const disp = screen.getAllDisplays().find(d => d.id === currentDisplayId)
+      || screen.getPrimaryDisplay();   // 쓰던 디스플레이가 사라졌으면 주 디스플레이로
+    const wa = disp.workArea;
+    const b = win.getBounds();
+    if (disp.id !== currentDisplayId ||
+      b.x !== wa.x || b.y !== wa.y || b.width !== wa.width || b.height !== wa.height) {
+      // cursorAbs를 넘기지 않는다 — display:jumped는 드래그 좌표 재보정용이라
+      // 여기서 보내면 안 된다. setBounds가 유발하는 렌더러 resize가 펫을 클램프한다.
+      moveToDisplay(disp);
+    }
+  }, 300);
+}
+
 function createWindow() {
   const saved = screen.getAllDisplays().find(d => d.id === readConfig().displayId);
   const disp = saved || screen.getPrimaryDisplay();
@@ -102,10 +123,24 @@ function createTray() {
   tray = new Tray(nativeImage.createEmpty());
   tray.setTitle('👾');
   tray.setContextMenu(Menu.buildFromTemplate([
+    { label: '👾 펫 데려오기', click: rescuePet },
+    { type: 'separator' },
     { label: '펫 보이기/숨기기', click: () => (win.isVisible() ? win.hide() : win.show()) },
     { type: 'separator' },
     { label: '종료', click: () => app.quit() }
   ]));
+}
+
+// 트레이에서 부르는 최후의 수단 — 커서가 있는 화면의 가로 중앙·바닥으로 펫을 데려온다
+function rescuePet() {
+  if (!win || win.isDestroyed()) return;
+  const disp = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  moveToDisplay(disp);                       // 이미 그 화면이어도 안전 — bounds 재설정 + displayId 저장
+  if (!win.isVisible()) win.showInactive();  // 트레이로 숨겨둔 걸 잊은 경우도 같이 구제
+  const wa = disp.workArea;
+  // 작업영역 크기를 실어 보낸다 — setBounds 직후 렌더러의 window.innerWidth는
+  // 아직 이전 값이라, 렌더러가 자기 값으로 중앙을 계산하면 한 틱 어긋난다
+  win.webContents.send('pet:recenter', { w: wa.width, h: wa.height });
 }
 
 // ---------- 세션 트래커 ----------
@@ -194,6 +229,10 @@ app.whenReady().then(() => {
   createWindow();
   createTray();
   startTracker();
+  // 디스플레이 구성 변화 → 창 위치·크기 보정 (펫 실종 방지)
+  screen.on('display-removed', ensureOnScreen);
+  screen.on('display-added', ensureOnScreen);
+  screen.on('display-metrics-changed', ensureOnScreen);
   win.webContents.on('did-finish-load', () =>
     win.webContents.send('sessions:update', tracker.snapshot()));
   // 시스템 부하 → 펫의 열일 강도 동기화 (5초마다)
